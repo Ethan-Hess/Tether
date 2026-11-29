@@ -5,7 +5,7 @@ A release is a DMG plus a Sparkle appcast on a GitHub release. The app checks th
 ## The flow
 
 1. Update `VERSION`, write `RELEASE_NOTES.md` (optional; otherwise GitHub generates notes), merge to `main`.
-2. Push a tag that matches: `git tag v0.2.0 && git push origin v0.2.0`.
+2. `tag.yml` sees `VERSION` change on `main`, tags that commit `v<VERSION>` (skipping it if the tag exists) and starts `release.yml` on the tag. Nothing to do by hand. To tag manually instead (for example to re-run a release): `git tag v0.2.0 && git push origin v0.2.0`, which also starts `release.yml`.
 3. `release.yml` runs:
    - **build** (no secrets): checks the tag against `VERSION`, runs the tests, builds `Tether.app` with the runtime embedded (downloaded and checked against its pinned SHA-256), runs `scripts/verify-app.sh`, makes the DMG, and attests its build provenance.
    - **publish** (waits for your approval in the `release` environment, the only place the update-signing key exists): signs the appcast (with deltas from the previous release) and creates a **draft** release containing the DMG, `appcast.xml` and any `.delta` files.
