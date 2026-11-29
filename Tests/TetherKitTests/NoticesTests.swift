@@ -41,7 +41,7 @@ import Testing
 
     @Test func theRuntimeEngineAndItsSourceAreListed() throws {
         let wine = try #require(catalog.components.first { $0.id == "wine" })
-        #expect(wine.note?.contains("arm64-11.20-5") == true, "the LGPL source for the shipped build must be linked")
+        #expect(wine.note?.contains("v0.4.0") == true, "the LGPL source for the shipped build must be linked")
         for id in ["mach9", "fex", "dxmt", "mesa", "tether", "sparkle"] {
             #expect(catalog.components.contains { $0.id == id }, "\(id) missing")
         }

@@ -2,7 +2,7 @@
 
 What the pinned runtime bundle contains and under which licences, as far as could be verified. This is an engineering inventory, **not legal advice**. Its source of truth for the app is [`Sources/TetherKit/Resources/Notices/components.json`](../Sources/TetherKit/Resources/Notices/components.json) with the licence texts beside it; the app's Notices screen and `Contents/Resources/Notices` are generated from that, and a test checks that every entry has its licence text. Each row says how its licence was established; "unverified" means it must be checked before Tether redistributes the bundle.
 
-Runtime `0.2.0` is Mach9 `arm64-11.20-5` (`athei/mach9`, Wine `wine-11.20-33-g10f3ccc905`). Mach9 builds its components from its own forks, pinned by branch in `pins/*-src.ref` of its repository at that tag.
+Runtime `0.3.0` is Mach9 `v0.4.0` (`athei/mach9`, Wine `wine-11.21-54`). Mach9 builds its components from its own forks, pinned by branch in `pins/*-src.ref` of its repository at that tag.
 
 ## Engine components (built by Mach9)
 

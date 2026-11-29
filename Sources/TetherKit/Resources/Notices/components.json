@@ -36,7 +36,7 @@
       "sourceURL": "https://github.com/athei/mach9",
       "basis": "licence file in the upstream or fork repository",
       "verified": true,
-      "version": "arm64-11.20-5",
+      "version": "v0.4.0",
       "note": "Compatibility-rules library and loader glue. The runtime is Mach9's build, used unmodified."
     },
     {
@@ -50,8 +50,8 @@
       "sourceURL": "https://github.com/athei/wine",
       "basis": "licence file in the upstream or fork repository",
       "verified": true,
-      "version": "11.20-33-g10f3ccc905",
-      "note": "Mach9's arm64 fork of Wine. Upstream: https://gitlab.winehq.org/wine/wine. Corresponding source for the shipped build: https://github.com/athei/mach9/releases/tag/arm64-11.20-5"
+      "version": "11.21-54",
+      "note": "Mach9's arm64 fork of Wine. Upstream: https://gitlab.winehq.org/wine/wine. Corresponding source for the shipped build: https://github.com/athei/mach9/releases/tag/v0.4.0"
     },
     {
       "id": "fex",
