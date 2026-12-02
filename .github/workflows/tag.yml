@@ -1,0 +1,49 @@
+name: Tag release
+
+# Merging a change to VERSION on main tags that commit v<VERSION> and starts the Release workflow
+# on the tag. Releasing is then: bump VERSION, merge, approve the signing step, publish the draft.
+#
+# A tag pushed with the workflow's own token doesn't trigger other workflows, so this starts
+# release.yml by hand on the tag (workflow_dispatch is exempt). Running it on the tag ref keeps
+# the `release` environment's tag-only rule and release.yml's tag checks working unchanged.
+on:
+  push:
+    branches: [main]
+    paths: [VERSION]
+  workflow_dispatch:
+
+concurrency:
+  group: tag-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write   # push the tag
+      actions: write    # start release.yml
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Tag and start the release
+        run: |
+          VERSION="$(tr -d '[:space:]' < VERSION)"
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::VERSION ('$VERSION') must look like 1.2.3"; exit 1
+          fi
+          TAG="v$VERSION"
+          git fetch --tags --quiet
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            echo "$TAG already exists; nothing to do."
+            exit 0
+          fi
+          git tag "$TAG"
+          git push origin "refs/tags/$TAG"
+          gh workflow run release.yml --ref "refs/tags/$TAG"
+          echo "Tagged $TAG and started the release build." >> "$GITHUB_STEP_SUMMARY"
