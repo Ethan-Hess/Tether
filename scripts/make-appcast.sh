@@ -55,13 +55,15 @@ fi
 # is signed and has a strictly higher sparkle:version than every earlier item.
 [[ -s "$DIR/appcast.xml" ]] || { echo "no appcast.xml was written" >&2; exit 1; }
 python3 - "$DIR/appcast.xml" "$VERSION" "$PREV_URLS_FILE" <<'PY'
-import json, sys, xml.etree.ElementTree as ET
+import json, re, sys, xml.etree.ElementTree as ET
 path, version, prev_urls_path = sys.argv[1:]
 ns_uri = "http://www.andymatuschak.org/xml-namespaces/sparkle"
 ns = {"sparkle": ns_uri}
-ET.register_namespace("sparkle", ns_uri)
+for _, (prefix, uri) in ET.iterparse(path, events=("start-ns",)):
+    ET.register_namespace(prefix, uri)
 
-prev_urls = json.load(open(prev_urls_path))
+with open(prev_urls_path) as f:
+    prev_urls = json.load(f)
 tree = ET.parse(path)
 root = tree.getroot()
 
@@ -78,7 +80,7 @@ for item in root.iter("item"):
         if sv in prev_urls and enc is not None and enc.get("url") != prev_urls[sv]:
             enc.set("url", prev_urls[sv])
             restored += 1
-        if bv and bv.isdigit():
+        if bv and re.fullmatch(r"[0-9]+", bv):
             others.append((sv, int(bv)))
 
 if restored:
@@ -92,7 +94,7 @@ enc = item.find("enclosure")
 sig = enc.get("{%s}edSignature" % ns_uri) if enc is not None else None
 if not sig:
     sys.exit(f"appcast entry for {version} has no edSignature")
-if not (new_bv and new_bv.isdigit()):
+if not (new_bv and re.fullmatch(r"[1-9][0-9]*", new_bv)):
     sys.exit(f"appcast entry for {version} has non-numeric sparkle:version '{new_bv}'")
 new_build = int(new_bv)
 for old_sv, old_build in others:

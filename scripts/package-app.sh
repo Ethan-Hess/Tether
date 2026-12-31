@@ -48,7 +48,12 @@ version_to_build() {
     echo "minor/patch in '$v' must be < 100 for build number encoding" >&2
     return 1
   fi
-  echo $(( 10#$major * 10000 + 10#$minor * 100 + 10#$patch ))
+  local build=$(( 10#$major * 10000 + 10#$minor * 100 + 10#$patch ))
+  if (( build <= 0 )); then
+    echo "version '$v' must produce a positive build number" >&2
+    return 1
+  fi
+  echo "$build"
 }
 
 BUILD="${BUILD:-$(version_to_build "$VERSION")}"
