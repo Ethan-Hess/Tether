@@ -78,7 +78,11 @@ public struct LaunchEnvironment: Sendable {
         }
 
         // Backend
-        let backendOptions = BackendOptions(showHUD: bottle.config.showPerformanceHUD, cacheDirectory: bottle.cacheURL)
+        let backendOptions = BackendOptions(
+            showHUD: bottle.config.showPerformanceHUD,
+            cacheDirectory: bottle.cacheURL,
+            debug: options.debug
+        )
         env.merge(backend.environment(options: backendOptions)) { _, new in new }
         if usesGraphicsEnv {
             if let lane = backend.graphicsEnvValue {

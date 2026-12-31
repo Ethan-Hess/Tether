@@ -4,6 +4,7 @@ public struct DXMTBackend: GraphicsBackend {
     public init() {}
     public let id = GraphicsBackendID.dxmt
     public let displayName = "DXMT / Mullion (D3D9–12 → Metal)"
+    /// Covers Mullion (D3D9–12) on `graphics-env` runtimes; plain DXMT covers D3D10/11.
     public let supportedAPIs: Set<DirectXAPI> = [.d3d9, .d3d10, .d3d11, .d3d12]
     // winemetal.dll is DXMT's PE↔unix bridge; its unix side (winemetal.so) lives in the runtime lib dir.
     public let providedDLLs = ["d3d11", "dxgi", "d3d10core", "winemetal"]
@@ -18,10 +19,11 @@ public struct DXMTBackend: GraphicsBackend {
     }
 
     public func environment(options: BackendOptions) -> [String: String] {
-        var env: [String: String] = [
-            "DXMT_LOG_LEVEL": "none",
-            "MULLION_LOG_LEVEL": "none",
-        ]
+        var env: [String: String] = [:]
+        if !options.debug {
+            env["DXMT_LOG_LEVEL"] = "none"
+            env["MULLION_LOG_LEVEL"] = "none"
+        }
         if options.showHUD { env["MTL_HUD_ENABLED"] = "1" }
         return env
     }
@@ -45,12 +47,14 @@ public struct DXVKBackend: GraphicsBackend {
 
     public func environment(options: BackendOptions) -> [String: String] {
         var env: [String: String] = [
-            "DXVK_LOG_LEVEL": "none",
             "DXVK_STATE_CACHE_PATH": options.cacheDirectory.appendingPathComponent("dxvk").path,
-            "MVK_CONFIG_LOG_LEVEL": "0",
             // Prefer recovering over crashing when Metal reports a lost device.
             "MVK_CONFIG_RESUME_LOST_DEVICE": "1",
         ]
+        if !options.debug {
+            env["DXVK_LOG_LEVEL"] = "none"
+            env["MVK_CONFIG_LOG_LEVEL"] = "0"
+        }
         if options.showHUD {
             env["DXVK_HUD"] = "fps,frametimes,gpuload"
             env["MTL_HUD_ENABLED"] = "1"

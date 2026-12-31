@@ -327,7 +327,10 @@ final class AppModel {
             do {
                 let installer = RuntimeInstaller.withLiveProgress(paths: paths)
                 try await installer.install(source) { [weak self] progress in
-                    Task { @MainActor in self?.runtimeInstallProgress = progress }
+                    Task { @MainActor in
+                        guard let self, self.isInstallingRuntime, self.installingRuntimeVersion == source.version else { return }
+                        self.runtimeInstallProgress = progress
+                    }
                 }
             } catch RuntimeInstallError.alreadyInstalled {
                 // Nothing to do; the refresh below shows it.

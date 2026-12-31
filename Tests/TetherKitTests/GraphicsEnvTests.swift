@@ -77,6 +77,26 @@ import Testing
         #expect(plan.environment.variables["WINE_COMPATDB_FILE"] == nil)
     }
 
+    @Test func debugDisablesSilentLoggingFlags() {
+        let dxmtDebug = LaunchEnvironment(
+            bottle: bottle, runtime: runtime, backend: DXMTBackend(), profile: nil, paths: home.paths,
+            options: .init(debug: true)
+        )
+        #expect(dxmtDebug.variables["DXMT_LOG_LEVEL"] == nil)
+        #expect(dxmtDebug.variables["MULLION_LOG_LEVEL"] == nil)
+        #expect(dxmtDebug.variables["VKD3D_DEBUG"] == nil)
+        #expect(dxmtDebug.variables["FEX_SILENTLOG"] == nil)
+
+        let dxvkDebug = LaunchEnvironment(
+            bottle: bottle, runtime: runtime, backend: DXVKBackend(), profile: nil, paths: home.paths,
+            options: .init(debug: true)
+        )
+        #expect(dxvkDebug.variables["DXVK_LOG_LEVEL"] == nil)
+        #expect(dxvkDebug.variables["MVK_CONFIG_LOG_LEVEL"] == nil)
+        #expect(dxvkDebug.variables["VKD3D_DEBUG"] == nil)
+        #expect(dxvkDebug.variables["FEX_SILENTLOG"] == nil)
+    }
+
     @Test func bestSourceMatchesMacOSVersion() {
         let catalog = RuntimeCatalog.bundled()
         let mac26 = OperatingSystemVersion(majorVersion: 26, minorVersion: 6, patchVersion: 2)

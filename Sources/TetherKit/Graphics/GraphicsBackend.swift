@@ -25,10 +25,13 @@ public struct BackendOptions: Sendable {
     public var showHUD: Bool
     /// Where the backend may persist shader/pipeline caches.
     public var cacheDirectory: URL
+    /// Enables backend diagnostic logging when true.
+    public var debug: Bool
 
-    public init(showHUD: Bool = false, cacheDirectory: URL) {
+    public init(showHUD: Bool = false, cacheDirectory: URL, debug: Bool = false) {
         self.showHUD = showHUD
         self.cacheDirectory = cacheDirectory
+        self.debug = debug
     }
 }
 
