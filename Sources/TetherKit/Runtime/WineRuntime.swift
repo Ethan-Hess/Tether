@@ -9,25 +9,43 @@ public struct RuntimeManifest: Codable, Hashable, Sendable {
         public var source: String?    // upstream URL or git revision
     }
 
-    public var version: String        // Tether runtime version, e.g. "0.1.0"
-    public var wineVersion: String    // e.g. "10.0"
-    public var features: [String]     // e.g. ["msync", "wow64"]
+    public var version: String        // Tether runtime version, e.g. "0.4.0"
+    public var wineVersion: String    // e.g. "12.0-rc1"
+    public var features: [String]     // e.g. ["msync", "fex", "graphics-env"]
     public var components: [Component]
+    /// Upstream Apple Developer TeamIdentifier expected on `wine.app`, when known.
+    public var upstreamTeamIdentifier: String?
+
+    public init(
+        version: String,
+        wineVersion: String,
+        features: [String],
+        components: [Component],
+        upstreamTeamIdentifier: String? = nil
+    ) {
+        self.version = version
+        self.wineVersion = wineVersion
+        self.features = features
+        self.components = components
+        self.upstreamTeamIdentifier = upstreamTeamIdentifier
+    }
 }
 
-/// An installed Wine runtime: Wine itself plus the bundled open-source graphics backends.
+/// An installed Wine runtime: Wine itself plus its graphics translation layers.
 ///
-/// Expected layout (native arm64 Wine with FEX, see ADR 0005):
+/// Expected layout (native arm64 Wine with FEX, see ADR 0005 & ADR 0007):
 /// ```
 /// Runtimes/<version>/
 ///   runtime.json
-///   bin/wine, bin/wineserver
+///   bin/wine, bin/wineserver         (in MetalSharp-Wine, `bin` is a symlink to `MacOS`)
 ///   lib/wine/{aarch64-unix,aarch64-windows,x86_64-windows,i386-windows}/
-///   lib/wine/aarch64-unix/wine.app   signed loader that carries the cross-architecture entitlement
-///   backends/<backend-id>/...        only for backends Tether bundles itself
+///   lib/wine/aarch64-unix/wine.app   signed loader carrying the cross-architecture entitlement
+///   backends/<backend-id>/...        only for runtimes where Tether bundles backends itself
 /// ```
-/// A wrapped community runtime ships its own DXMT and wined3d modules under `lib/wine/dxgi/` and
-/// `lib/wine/d3d9/` and picks one per executable, so it may have no `backends/` directory.
+/// MetalSharp-Wine (`0.4.0`) also carries its own built-in graphics lanes under `lib/{mullion,dxvk,vkd3d-proton}/`,
+/// Apple's unmodified `D3DMetal.framework` under `share/metalsharp/runtime/d3dmetal-gptk4-beta4/`, and
+/// `lib/libmetalirconverter.dylib`.
+/// Mach9 (`0.3.0` rollback) ships DXMT and wined3d under `lib/wine/` and picks them via `WINE_COMPATDB_FILE`.
 public struct WineRuntime: Hashable, Sendable {
     public let root: URL
     public let manifest: RuntimeManifest
@@ -46,6 +64,14 @@ public struct WineRuntime: Hashable, Sendable {
     public var libDirectory: URL { root.appendingPathComponent("lib", isDirectory: true) }
     /// The signed loader bundle that carries the cross-architecture entitlement. Never modify or re-sign it.
     public var loaderApp: URL { root.appendingPathComponent("lib/wine/aarch64-unix/wine.app", isDirectory: true) }
+    /// Apple's unmodified D3DMetal bundle shipped inside MetalSharp-Wine (GPTK 4.0 beta 4), if present.
+    public var bundledD3DMetalDirectory: URL {
+        root.appendingPathComponent("share/metalsharp/runtime/d3dmetal-gptk4-beta4/external/D3DMetal.framework", isDirectory: true)
+    }
+    /// Apple's unmodified Metal Shader Converter library shipped inside MetalSharp-Wine, if present.
+    public var metalShaderConverterLibrary: URL {
+        root.appendingPathComponent("lib/libmetalirconverter.dylib")
+    }
 
     public func backendDirectory(for id: GraphicsBackendID) -> URL {
         root.appendingPathComponent("backends/\(id.rawValue)", isDirectory: true)
@@ -115,5 +141,20 @@ public struct RuntimeStore: Sendable {
         }
         guard let latest = all.last else { throw RuntimeStoreError.noRuntimesInstalled }
         return latest
+    }
+
+    /// Removes an installed (non-embedded) runtime directory safely.
+    public func remove(version: String) throws {
+        guard !version.isEmpty, version != ".", version != "..",
+              !version.contains("/"), !version.contains("\\")
+        else {
+            throw RuntimeStoreError.notFound(version)
+        }
+        let target = paths.runtimes.appendingPathComponent(version, isDirectory: true)
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: target.path) else {
+            throw RuntimeStoreError.notFound(version)
+        }
+        try fm.removeItem(at: target)
     }
 }

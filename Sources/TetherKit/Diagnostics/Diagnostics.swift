@@ -50,11 +50,17 @@ public struct SystemCheck: Sendable {
         items.append(Item(name: "macOS ≥ 14", ok: v.majorVersion >= 14, detail: "\(v.majorVersion).\(v.minorVersion).\(v.patchVersion)"))
 
         // The arm64 + FEX runtime needs the cross-architecture entitlement path (ADR 0005).
+        // MetalSharp-Wine 0.4.0 requires macOS 27+; Mach9 0.3.0 (v0.4.0) rollback requires macOS 26.4+.
         let canRunGames = RuntimeInstaller.os(v, isAtLeast: "26.4")
+        let canRunLatest = RuntimeInstaller.os(v, isAtLeast: "27.0")
         items.append(Item(
             name: "macOS ≥ 26.4 (to run games)",
             ok: canRunGames,
-            detail: canRunGames ? "ok" : "the app works, but the Wine runtime needs macOS 26.4 or newer"
+            detail: canRunLatest
+                ? "ok (macOS 27+ supported)"
+                : (canRunGames
+                    ? "ok for Mach9 0.3.0; MetalSharp-Wine 0.4.0 needs macOS 27+"
+                    : "the app works, but the Wine runtime needs macOS 26.4 or newer")
         ))
 
         let runtimes = RuntimeStore(paths: paths, embeddedRoot: embeddedRoot).list()
@@ -66,7 +72,7 @@ public struct SystemCheck: Sendable {
 
         // A quarantined runtime is blocked by Gatekeeper when its loader is signed but not
         // notarized (arm64-11.19-1). A runtime with the `notarized-loader` feature (11.20-5 and
-        // newer) runs even when quarantined, so it is not flagged (docs/spikes/distribution.md).
+        // MetalSharp-Wine 18.0.1+) runs even when quarantined, so it is not flagged.
         let quarantined = runtimes.filter { !$0.isEmbedded && Quarantine.isQuarantined($0) && !$0.supports(feature: "notarized-loader") }
         if !runtimes.isEmpty {
             items.append(Item(
@@ -78,8 +84,14 @@ public struct SystemCheck: Sendable {
             ))
         }
 
+        let bundledD3DMetal = runtimes.last(where: {
+            $0.supports(feature: GraphicsBackends.bundledD3DMetalFeature)
+                && fm.fileExists(atPath: $0.bundledD3DMetalDirectory.path)
+        })
         let gptk = fm.fileExists(atPath: paths.userComponents.appendingPathComponent("d3dmetal").path)
-        items.append(Item(name: "D3DMetal (optional)", ok: true, detail: gptk ? "imported" : "not imported (optional; needed for D3D12)"))
+        let d3dDetail = bundledD3DMetal.map { "bundled in runtime \($0.version) (non-commercial)" }
+            ?? (gptk ? "imported" : "not imported (optional; needed for D3D12)")
+        items.append(Item(name: "D3DMetal (optional)", ok: true, detail: d3dDetail))
 
         return SystemCheck(items: items)
     }

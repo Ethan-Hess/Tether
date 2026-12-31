@@ -52,7 +52,12 @@ if [[ -d "$RT_ROOT" ]]; then
   check "runtime.json present" "[[ -s '$RT/runtime.json' ]]"
   check "bin/wine is executable" "[[ -x '$RT/bin/wine' ]]"
   check "wine.app signature still valid" "codesign --verify --strict '$WINE_APP'"
-  check "wine.app still signed by its upstream team (WLKUUJD25W)" "codesign -dvv '$WINE_APP' 2>&1 | grep 'TeamIdentifier=WLKUUJD25W'"
+  EXPECTED_TEAM="$(python3 -c "import json; print(json.load(open('$RT/runtime.json')).get('upstreamTeamIdentifier') or '')" 2>/dev/null || true)"
+  if [[ -n "$EXPECTED_TEAM" ]]; then
+    check "wine.app still signed by its upstream team ($EXPECTED_TEAM)" "codesign -dvv '$WINE_APP' 2>&1 | grep 'TeamIdentifier=$EXPECTED_TEAM'"
+  else
+    warn "runtime.json has no upstreamTeamIdentifier; skipping pinned team check"
+  fi
   check "wine.app keeps the cross-architecture entitlement" "codesign -d --entitlements - '$WINE_APP' 2>&1 | grep cross-architecture-support"
   SRC="build/cache/runtime-$VER/Runtimes/$VER/lib/wine/aarch64-unix/wine.app"
   if [[ -d "$SRC" ]]; then
@@ -60,8 +65,20 @@ if [[ -d "$RT_ROOT" ]]; then
   else
     warn "no cached download to compare wine.app against"
   fi
+  # Verify Apple-signed binaries remain intact if this runtime includes them (MetalSharp-Wine).
+  D3DM="$RT/share/metalsharp/runtime/d3dmetal-gptk4-beta4"
+  if [[ -d "$D3DM/external/D3DMetal.framework" ]]; then
+    check "D3DMetal.framework Apple signature valid" "codesign --verify --strict -R='anchor apple' '$D3DM/external/D3DMetal.framework'"
+    check "CrossArchitecture.framework Apple signature valid" "codesign --verify --strict -R='anchor apple' '$D3DM/external/CrossArchitecture.framework'"
+    check "libd3dshared.dylib Apple signature valid" "codesign --verify --strict -R='anchor apple' '$D3DM/external/libd3dshared.dylib'"
+    check "libcrossarchitecture.so Apple signature valid" "codesign --verify --strict -R='anchor apple' '$D3DM/wine/aarch64-unix/libcrossarchitecture.so'"
+    check "no broken symlinks in D3DMetal" "[[ -z \$(find '$D3DM' -type l ! -exec test -e {} \\; -print) ]]"
+  fi
+  if [[ -f "$RT/lib/libmetalirconverter.dylib" ]]; then
+    check "libmetalirconverter.dylib Apple signature valid" "codesign --verify --strict -R='anchor apple' '$RT/lib/libmetalirconverter.dylib'"
+  fi
 else
-  warn "no embedded runtime (built with --no-runtime)"
+  ok "no embedded runtime (download-on-demand build)"
 fi
 
 echo "Runs"

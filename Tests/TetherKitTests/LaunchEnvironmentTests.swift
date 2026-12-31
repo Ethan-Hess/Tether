@@ -76,6 +76,12 @@ import Testing
         #expect(!overrides.contains("someoverlay"))
     }
 
+    @Test func graphicsBackendAndHideWineExportsAreProtected() {
+        #expect(LaunchEnvironment.isProtected("GRAPHICS_BACKEND"))
+        #expect(LaunchEnvironment.isProtected("D3DMETAL_RUNTIME_DIR"))
+        #expect(LaunchEnvironment.isProtected("HideWineExports"))
+    }
+
     @Test func builtinProfilesDecodeAndMatch() {
         let lib = ProfileLibrary.load(paths: home.paths)
         #expect(lib.profile(id: "overwatch") != nil)

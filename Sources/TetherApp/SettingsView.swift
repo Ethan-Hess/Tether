@@ -9,6 +9,7 @@ struct SettingsView: View {
     @State private var storage: [StorageRow] = []
     @State private var measuring = false
     @State private var installing: RuntimeSource?
+    @State private var runtimeToRemove: WineRuntime?
     @State private var showingRemove = false
 
     struct StorageRow: Identifiable {
@@ -23,7 +24,9 @@ struct SettingsView: View {
             Section {
                 Picker("Graphics backend", selection: setting(\.defaultBackend)) {
                     Text("Automatic").tag(GraphicsBackendID?.none)
-                    ForEach(GraphicsBackends.all, id: \.id) { b in Text(b.displayName).tag(Optional(b.id)) }
+                    ForEach(model.availableBackends(for: model.runtimes.last), id: \.id) { b in
+                        Text(b.displayName).tag(Optional(b.id))
+                    }
                 }
                 Picker("Windows version", selection: setting(\.defaultWindowsVersion)) {
                     ForEach(WindowsVersion.allCases, id: \.self) { Text($0.rawValue).tag($0) }
@@ -84,9 +87,21 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 580, height: 700)
+        .frame(minWidth: 560, idealWidth: 580, minHeight: 520, idealHeight: 680)
         .task { await measure() }
         .sheet(isPresented: $showingRemove) { RemoveDataSheet() }
+        .confirmationDialog(
+            "Remove runtime \(runtimeToRemove?.version ?? "")?",
+            isPresented: Binding(get: { runtimeToRemove != nil }, set: { if !$0 { runtimeToRemove = nil } })
+        ) {
+            Button("Remove", role: .destructive) {
+                if let r = runtimeToRemove { model.removeRuntime(r) }
+                runtimeToRemove = nil
+            }
+            Button("Cancel", role: .cancel) { runtimeToRemove = nil }
+        } message: {
+            Text("Deletes the downloaded runtime files from disk. You can re-download it anytime.")
+        }
         .confirmationDialog(
             "Install runtime \(installing?.version ?? "")?",
             isPresented: Binding(get: { installing != nil }, set: { if !$0 { installing = nil } })
@@ -95,7 +110,7 @@ struct SettingsView: View {
             Button("Cancel", role: .cancel) { installing = nil }
         } message: {
             if let s = installing {
-                Text("Downloads about \(s.size / 1_000_000) MB from \(s.url.host ?? "?"). The file is checked against a pinned SHA-256 before anything is unpacked.")
+                Text(InstallRuntimeButton.confirmMessage(for: s))
             }
         }
     }
@@ -106,17 +121,33 @@ struct SettingsView: View {
             ForEach(model.runtimes.reversed(), id: \.version) { r in
                 let users = model.bottles.filter { $0.config.runtimeVersion == r.version }.count
                 LabeledContent("Runtime \(r.version)") {
-                    Text("Wine \(r.manifest.wineVersion)\(r.isEmbedded ? " · built in" : " · installed")\(users > 0 ? " · pinned by \(users)" : "")")
+                    HStack(spacing: 8) {
+                        Text("Wine \(r.manifest.wineVersion)\(r.isEmbedded ? " · built in" : " · installed")\(users > 0 ? " · pinned by \(users)" : "")")
+                            .foregroundStyle(.secondary)
+                        if !r.isEmbedded {
+                            Button("Reveal") { model.reveal(r.root, missingHint: "Runtime folder not found.") }
+                                .buttonStyle(.borderless)
+                            Button("Remove…", role: .destructive) { runtimeToRemove = r }
+                                .buttonStyle(.borderless)
+                                .disabled(!model.runningBottles.isEmpty || !model.activity.isEmpty)
+                        }
+                    }
                 }
             }
             ForEach(model.installableRuntimes, id: \.version) { s in
+                let compatible = s.minimumMacOS.map { RuntimeInstaller.os(ProcessInfo.processInfo.operatingSystemVersion, isAtLeast: $0) } ?? true
                 LabeledContent("Runtime \(s.version)") {
-                    HStack {
-                        Text("Wine \(s.wineVersion) · \(ByteCountFormatter.string(fromByteCount: s.size, countStyle: .file))").foregroundStyle(.secondary)
-                        if model.isInstallingRuntime {
-                            ProgressView().controlSize(.small)
-                        } else {
-                            Button("Install…") { installing = s }
+                    if model.isInstallingRuntime && model.installingRuntimeVersion == s.version {
+                        RuntimeProgressLabel(progress: model.runtimeInstallProgress) {
+                            model.cancelRuntimeInstall()
+                        }
+                        .frame(maxWidth: 260)
+                    } else {
+                        HStack {
+                            Text("Wine \(s.wineVersion) · \(ByteCountFormatter.string(fromByteCount: s.size, countStyle: .file))\(compatible ? "" : " · needs macOS \(s.minimumMacOS ?? "")+")")
+                                .foregroundStyle(.secondary)
+                            Button("Download…") { installing = s }
+                                .disabled(model.isInstallingRuntime || !compatible)
                         }
                     }
                 }

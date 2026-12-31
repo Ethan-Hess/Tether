@@ -57,14 +57,16 @@ LaunchRequest(bottle, exe, args)
 2. **Backend:** for example `DXVK_STATE_CACHE_PATH=<bottle>/cache/dxvk`, log levels off, and the HUD if enabled.
 3. **Sync:** bottle → profile → `msync`. Falls back to `esync` if the runtime manifest lacks the `msync` feature.
 4. **`WINEDLLOVERRIDES`:** the backend's overrides, then profile overrides filtered by `OverridePolicy`, then `winemenubuilder.exe=` (disabled).
-5. **Profile env, then bottle env.** Protected keys (`WINEPREFIX`, `WINEDLLOVERRIDES`, `WINEDLLPATH`, `WINESERVER`, `WINELOADER`, `PATH`, `DYLD_*`) are dropped and reported.
+5. **Profile env, then bottle env.** Protected keys (`WINEPREFIX`, `WINEDLLOVERRIDES`, `WINEDLLPATH`, `WINESERVER`, `WINELOADER`, `PATH`, `GRAPHICS_BACKEND`, `D3DMETAL_RUNTIME_DIR`, `WINE_COMPATDB`, `WINE_COMPATDB_FILE`, `HideWineExports`, `DYLD_*`) are dropped and reported.
+
+On MetalSharp-Wine (`0.4.0`, feature `graphics-env`), Tether selects the built-in graphics lane via `GRAPHICS_BACKEND` (`dxmt`, `d3dmetal`, `dxvk`, `wine`), copies zero DLLs into `system32`/`syswow64`, and emits silent logging flags (`WINEDEBUG=-all`, `DXMT_LOG_LEVEL=none`, `MULLION_LOG_LEVEL=none`, `VKD3D_DEBUG=none`, `FEX_SILENTLOG=1`). Mach9 (`0.3.0`, feature `compat-rules`) remains in `catalog.json` for rollback and macOS 26.x using `WINE_COMPATDB_FILE`. See [ADR 0007](adr/0007-metalsharp-wine-runtime.md).
 
 ## Graphics backends
 
 | Backend    | APIs      | Path                             | Ships with runtime | Notes |
 |------------|-----------|----------------------------------|--------------------|-------|
 | `dxmt`     | D3D10/11  | DXMT → Metal                     | yes                | Default for D3D11. No Vulkan hop. |
-| `d3dmetal` | D3D11/12  | D3DMetal → Metal                 | **no**, user import | Best D3D12 path. GPTK license forbids redistribution. Loaded as builtin via `WINEDLLPATH`. |
+| `d3dmetal` | D3D10/11/12 | D3DMetal → Metal               | **no** in `Tether.app` | Included unmodified inside the user-downloaded MetalSharp-Wine `v18.0.1` archive (GPTK 4.0 beta 4, non-commercial only) or user-imported via `UserComponents/d3dmetal`. Commercial/paid distribution requires removing auto-fetched Apple binaries and using user-imported GPTK only. |
 | `dxvk`     | D3D9–11   | DXVK → Vulkan → MoltenVK → Metal | yes                | Broadest compatibility, but one more translation hop. |
 | `wined3d`  | D3D9–11   | wined3d → OpenGL                 | built into Wine    | Fallback only. |
 

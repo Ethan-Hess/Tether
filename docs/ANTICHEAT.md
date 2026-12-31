@@ -34,5 +34,5 @@ These are hard project rules. PRs that add any of them will be closed.
 
 - Use the Steam bottle: install Overwatch 2 (Steam app 2357570) through Steam and launch it with `tether steam launch <bottle> 2357570`. The `overwatch` profile is matched by Steam app ID or executable name.
 - Open question: whether the Steam version needs the Battle.net app installed or only a Battle.net account login. Not yet checked.
-- Default backend order is `dxmt → d3dmetal → dxvk`. Overwatch defaults to D3D11, so DXMT is the shortest path to Metal. The wrapped arm64 runtime currently chooses its own backend per game.
-- Status: **untested**. Results will be recorded here.
+- Default backend order is `dxmt → d3dmetal → dxvk`. On MetalSharp-Wine `0.4.0` (`v18.0.1`), `GRAPHICS_BACKEND` selects Mullion (`dxmt`), Apple GPTK 4.0 beta 4 D3DMetal (`d3dmetal`), or DXVK (`dxvk`) directly with zero files written inside the game folder (Option A: Steam's child games inherit the bottle's `GRAPHICS_BACKEND`). `HideWineExports` is blocked by `LaunchEnvironment.isProtected`.
+- Status: **pending live test on macOS `27.3.1` with MetalSharp-Wine `v18.0.1`**. Test results comparing `d3dmetal` (DX12) vs `dxmt` (Mullion, DX11/DX12), FPS, shader stutter, and Cmd+Tab visual freezes (Borderless Windowed and Exclusive Fullscreen) will be recorded here.

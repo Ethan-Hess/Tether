@@ -11,6 +11,7 @@ struct LogViewerView: View {
     @State private var selected: Int?
     @State private var shown = ""
     @State private var confirmingClear = false
+    @State private var suppressSelectionUpdate = false
     private let maxShownLines = 2000
 
     private var running: Bool { model.isRunning(bottle) }
@@ -26,6 +27,7 @@ struct LogViewerView: View {
                 .frame(maxWidth: 380)
                 .disabled(sessions.isEmpty)
                 Spacer()
+                Button { Task { await reload() } } label: { Label("Refresh", systemImage: "arrow.clockwise") }
                 Button("Copy") { model.copyToPasteboard(current?.text ?? "") }.disabled(current == nil)
                 Button("Copy Diagnostics") { model.copyToPasteboard(model.diagnostics(for: bottle, sessions: sessions)) }
                 Button("Reveal File") { model.reveal(logFile, missingHint: "This bottle has no log yet.") }
@@ -62,7 +64,13 @@ struct LogViewerView: View {
                 await reload()
             }
         }
-        .onChange(of: selected) { _, _ in updateShown() }
+        .onChange(of: selected) { _, _ in
+            if suppressSelectionUpdate {
+                suppressSelectionUpdate = false
+                return
+            }
+            updateShown()
+        }
         .confirmationDialog("Clear this bottle's log?", isPresented: $confirmingClear) {
             Button("Clear Log", role: .destructive) {
                 do { try LaunchLog.clear(bottle) } catch { model.fail("Couldn't clear the log", error) }
@@ -85,7 +93,13 @@ struct LogViewerView: View {
         // Keep following the newest launch unless the user picked an older one.
         let followingLatest = selected == nil || selected == sessions.last?.id
         sessions = loaded
-        if followingLatest || !loaded.contains(where: { $0.id == selected }) { selected = loaded.last?.id }
+        if followingLatest || !loaded.contains(where: { $0.id == selected }) {
+            let next = loaded.last?.id
+            if selected != next {
+                suppressSelectionUpdate = true
+                selected = next
+            }
+        }
         updateShown()
     }
 

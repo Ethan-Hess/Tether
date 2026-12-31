@@ -26,9 +26,23 @@
       "note": "Sparkle's licence file also lists the licences of the small components it bundles."
     },
     {
+      "id": "metalsharp-wine",
+      "name": "MetalSharp-Wine (glue, scripts, launcher)",
+      "group": "Runtime engine (downloaded on demand)",
+      "license": "AGPL-3.0-or-later",
+      "licenseFiles": [
+        "AGPL-3.0.txt"
+      ],
+      "sourceURL": "https://github.com/metalsharp/MetalSharp-Wine/releases/tag/v18.0.1",
+      "basis": "LICENSE file in metalsharp/MetalSharp-Wine at tag v18.0.1",
+      "verified": true,
+      "version": "v18.0.1",
+      "note": "Default runtime on macOS 27+. Downloaded directly from GitHub by the user and verified by SHA-256; NOT bundled in Tether.app. Tether copies zero AGPL-3.0 source and only spawns the unmodified signed release via posix_spawn."
+    },
+    {
       "id": "mach9",
-      "name": "Mach9",
-      "group": "Runtime engine",
+      "name": "Mach9 (rollback / macOS 26.x runtime)",
+      "group": "Runtime engine (downloaded on demand)",
       "license": "Zlib",
       "licenseFiles": [
         "Zlib-Mach9.txt"
@@ -37,39 +51,55 @@
       "basis": "licence file in the upstream or fork repository",
       "verified": true,
       "version": "v0.4.0",
-      "note": "Compatibility-rules library and loader glue. The runtime is Mach9's build, used unmodified."
+      "note": "Retained in catalog.json as runtime 0.3.0 (Mach9 v0.4.0, Wine 11.21-54) for rollback and macOS 26.4–26.x."
     },
     {
       "id": "wine",
       "name": "Wine",
-      "group": "Runtime engine",
+      "group": "Runtime engine (downloaded on demand)",
       "license": "LGPL-2.1-or-later",
       "licenseFiles": [
         "LGPL-2.1.txt"
       ],
-      "sourceURL": "https://github.com/athei/wine",
-      "basis": "licence file in the upstream or fork repository",
+      "sourceURL": "https://github.com/metalsharp/MetalSharp-Wine/tree/source/wine",
+      "basis": "share/licenses/wine in MetalSharp-Wine v18.0.1 (COPYING.LIB / LICENSE)",
       "verified": true,
-      "version": "11.21-54",
-      "note": "Mach9's arm64 fork of Wine. Upstream: https://gitlab.winehq.org/wine/wine. Corresponding source for the shipped build: https://github.com/athei/mach9/releases/tag/v0.4.0"
+      "version": "12.0-rc1 (wine-11.22-537-g64208c074e5)",
+      "note": "MetalSharp-Wine v18.0.1 arm64 Wine with WineForge (msync/USync 6) patches. Upstream: https://gitlab.winehq.org/wine/wine. Corresponding source for v18.0.1: https://github.com/metalsharp/MetalSharp-Wine/releases/tag/v18.0.1 (rollback Mach9 0.3.0: v0.4.0)."
     },
     {
       "id": "fex",
       "name": "FEX",
-      "group": "Runtime engine",
+      "group": "Runtime engine (downloaded on demand)",
       "license": "MIT",
       "licenseFiles": [
         "MIT-FEX.txt"
       ],
-      "sourceURL": "https://github.com/athei/FEX",
-      "basis": "licence file in the upstream or fork repository",
+      "sourceURL": "https://github.com/metalsharp/MetalSharp-Wine/tree/source/fex",
+      "basis": "share/licenses/fex in MetalSharp-Wine v18.0.1",
       "verified": true,
-      "note": "Translates x86 code for the arm64 runtime."
+      "version": "2610",
+      "note": "Translates x86_64 (ARM64EC) and x86 (WoW64) code for the arm64 runtime. Linked helpers carry their own permissive licenses under share/licenses/fex in the downloaded archive."
+    },
+    {
+      "id": "mullion",
+      "name": "Mullion (DXMT fork)",
+      "group": "Runtime engine (downloaded on demand)",
+      "license": "LGPL-2.1-or-later",
+      "licenseFiles": [
+        "Notice-DXMT.txt",
+        "LGPL-2.1.txt"
+      ],
+      "sourceURL": "https://github.com/aaf2tbz/mullion",
+      "basis": "lib/mullion/LICENSE and share/licenses/README.md in MetalSharp-Wine v18.0.1",
+      "verified": true,
+      "version": "metalsharp-2.1-main",
+      "note": "Direct3D 9/10/11/12 to Metal. Built on DXMT (3Shain/dxmt)."
     },
     {
       "id": "dxmt",
-      "name": "DXMT",
-      "group": "Runtime engine",
+      "name": "DXMT (Mach9 rollback)",
+      "group": "Runtime engine (downloaded on demand)",
       "license": "LGPL-2.1-or-later",
       "licenseFiles": [
         "Notice-DXMT.txt",
@@ -78,34 +108,172 @@
       "sourceURL": "https://github.com/athei/dxmt",
       "basis": "licence file in the upstream or fork repository",
       "verified": true,
-      "note": "Direct3D 10/11 to Metal."
+      "note": "Direct3D 10/11 to Metal (used in Mach9 0.2.0 rollback and upstream base of Mullion)."
+    },
+    {
+      "id": "dxvk",
+      "name": "DXVK (with d7vk)",
+      "group": "Runtime engine (downloaded on demand)",
+      "license": "Zlib",
+      "licenseFiles": [
+        "Zlib-DXVK.txt"
+      ],
+      "sourceURL": "https://github.com/metalsharp/MetalVulkan",
+      "basis": "lib/dxvk/LICENSE in MetalSharp-Wine v18.0.1",
+      "verified": true,
+      "version": "3.2.1",
+      "note": "Direct3D 3–11 to Vulkan. dxbc-spirv (MIT) is bundled beside it."
     },
     {
       "id": "vkd3d-proton",
       "name": "vkd3d-proton",
-      "group": "Runtime engine",
+      "group": "Runtime engine (downloaded on demand)",
       "license": "LGPL-2.1-or-later",
       "licenseFiles": [
         "Notice-vkd3d-proton.txt",
         "LGPL-2.1.txt"
       ],
-      "sourceURL": "https://github.com/athei/vkd3d-proton",
-      "basis": "licence file in the upstream or fork repository",
+      "sourceURL": "https://github.com/metalsharp/MetalVulkan",
+      "basis": "lib/vkd3d-proton/LICENSE and share/licenses/README.md in MetalSharp-Wine v18.0.1",
       "verified": true,
+      "version": "MetalVulkan 14.1",
       "note": "Direct3D 12 to Vulkan."
     },
     {
+      "id": "moltenvk",
+      "name": "MoltenVK",
+      "group": "Runtime engine (downloaded on demand)",
+      "license": "Apache-2.0",
+      "licenseFiles": [
+        "Apache-2.0.txt"
+      ],
+      "sourceURL": "https://github.com/metalsharp/MetalVulkan",
+      "basis": "share/licenses/moltenvk in MetalSharp-Wine v18.0.1",
+      "verified": true,
+      "version": "1.4.3",
+      "note": "Vulkan 1.4 to Metal."
+    },
+    {
+      "id": "winemetalgl",
+      "name": "WineMetalGL",
+      "group": "Runtime engine (downloaded on demand)",
+      "license": "LGPL-3.0-only",
+      "licenseFiles": [
+        "LGPL-3.0.txt"
+      ],
+      "sourceURL": "https://github.com/metalsharp/WineMetalGL",
+      "basis": "share/licenses/winemetalgl/LICENSE in MetalSharp-Wine v18.0.1",
+      "verified": true,
+      "version": "4.10.0",
+      "note": "OpenGL 1.0–4.6 to Metal."
+    },
+    {
+      "id": "metalcl",
+      "name": "MetalCL",
+      "group": "Runtime engine (downloaded on demand)",
+      "license": "LGPL-3.0-or-later",
+      "licenseFiles": [
+        "LGPL-3.0.txt"
+      ],
+      "sourceURL": "https://github.com/metalsharp/MetalCL",
+      "basis": "share/licenses/metalcl/LICENSE in MetalSharp-Wine v18.0.1",
+      "verified": true,
+      "version": "1.4.0",
+      "note": "OpenCL 3.1 on Metal."
+    },
+    {
+      "id": "d3dmetal-pipeline-cache",
+      "name": "D3DMetal Pipeline Cache & Linux engine components",
+      "group": "Runtime engine (downloaded on demand)",
+      "license": "GPL-3.0-or-later",
+      "licenseFiles": [
+        "GPL-3.0.txt"
+      ],
+      "sourceURL": "https://github.com/metalsharp/MetalSharp-Wine/tree/v18.0.1",
+      "basis": "share/licenses/d3dmetal-cache/LICENSE and cabextract/LICENSE in MetalSharp-Wine v18.0.1",
+      "verified": true,
+      "note": "Includes libmetalsharp-cache.dylib (GPL-3.0), cabextract (GPL-3.0-or-later), OpenComposite (GPL-3.0), and Obelisk/voile-lkd Linux engine (unused by Tether). Present only inside the downloaded upstream runtime."
+    },
+    {
+      "id": "d3dmetal",
+      "name": "Apple D3DMetal & CrossArchitecture (GPTK 4.0 beta 4)",
+      "group": "Proprietary (in downloaded runtime only)",
+      "license": "LicenseRef-Apple-GPTK",
+      "licenseFiles": [
+        "Apple-GPTK-4.0b4.txt"
+      ],
+      "sourceURL": "https://developer.apple.com/games/game-porting-toolkit/",
+      "basis": "share/licenses/d3dmetal/License.rtf in MetalSharp-Wine v18.0.1",
+      "verified": true,
+      "version": "4.0b4",
+      "note": "Proprietary, non-commercial use only (section 2A(iii)), Apple-branded hardware only (section 2C), framework in its entirety, unmodified, Apple Software Signing intact. NOT bundled in Tether.app. Commercial/paid distribution requires removing this and switching back to user-imported GPTK."
+    },
+    {
+      "id": "metal-shaderconverter",
+      "name": "Apple Metal Shader Converter (libmetalirconverter.dylib)",
+      "group": "Proprietary (in downloaded runtime only)",
+      "license": "LicenseRef-Apple-Metal-Shader-Converter",
+      "licenseFiles": [
+        "Apple-Metal-Shader-Converter.txt"
+      ],
+      "sourceURL": "https://developer.apple.com/metal/shader-converter/",
+      "basis": "share/licenses/metal-shaderconverter/LICENSE.metal-shaderconverter.rtf in MetalSharp-Wine v18.0.1",
+      "verified": true,
+      "version": "4.0b3",
+      "note": "Proprietary, sole purpose of shader conversion (section 2B), Apple hardware only (section 2C), unmodified, notices kept. NOT bundled in Tether.app."
+    },
+    {
+      "id": "microsoft-redist",
+      "name": "Microsoft redistributables (DXC, d3dcompiler_47, VC++ 2015-2022, Core Fonts, WebView2)",
+      "group": "Proprietary (in downloaded runtime only)",
+      "license": "LicenseRef-Microsoft-Redistributable",
+      "licenseFiles": [
+        "Notice-Microsoft.txt"
+      ],
+      "sourceURL": "https://github.com/metalsharp/MetalSharp-Wine/blob/v18.0.1/docs/LICENSES.md#proprietary-parts",
+      "basis": "share/licenses/microsoft/NOTICE in MetalSharp-Wine v18.0.1",
+      "verified": true,
+      "note": "Proprietary Microsoft components included inside the downloaded MetalSharp-Wine archive under Microsoft's respective redistribution terms."
+    },
+    {
+      "id": "valve-steam",
+      "name": "Valve SteamSetup.exe & lsteamclient",
+      "group": "Proprietary (in downloaded runtime only)",
+      "license": "LicenseRef-Valve-Steamworks-SDK",
+      "licenseFiles": [
+        "Notice-Valve.txt",
+        "Valve-Steamworks-SDK.txt"
+      ],
+      "sourceURL": "https://github.com/metalsharp/MetalSharp-Wine/blob/v18.0.1/docs/LICENSES.md#proprietary-parts",
+      "basis": "share/licenses/valve/NOTICE and share/licenses/lsteamclient/LICENSE in MetalSharp-Wine v18.0.1",
+      "verified": true,
+      "note": "Valve Steam Subscriber Agreement and Steamworks SDK license."
+    },
+    {
+      "id": "fmod",
+      "name": "FMOD Engine & Studio",
+      "group": "Proprietary (in downloaded runtime only)",
+      "license": "LicenseRef-FMOD",
+      "licenseFiles": [
+        "Notice-FMOD.txt"
+      ],
+      "sourceURL": "https://www.fmod.com/legal",
+      "basis": "share/licenses/fmod/NOTICE in MetalSharp-Wine v18.0.1",
+      "verified": true,
+      "note": "Audio engine by Firelight Technologies Pty Ltd, inside the downloaded MetalSharp-Wine archive."
+    },
+    {
       "id": "mesa",
-      "name": "Mesa (including KosmicKrisp)",
-      "group": "Runtime engine",
+      "name": "Mesa (including KosmicKrisp and Zink)",
+      "group": "Runtime engine (downloaded on demand)",
       "license": "MIT",
       "licenseFiles": [
         "MIT-Mesa.txt"
       ],
-      "sourceURL": "https://github.com/athei/mesa",
+      "sourceURL": "https://github.com/metalsharp/MetalSharp-Wine/blob/v18.0.1/docs/LICENSES.md#graphics",
       "basis": "licence file in the upstream or fork repository",
       "verified": true,
-      "note": "Most Mesa code is MIT; individual files can carry other licences (the fork ships Mesa's licenses/ folder and docs/license.rst). KosmicKrisp is part of Mesa."
+      "note": "Most Mesa code is MIT; individual files can carry other licences."
     },
     {
       "id": "ffmpeg",
@@ -116,8 +284,9 @@
         "LGPL-2.1.txt"
       ],
       "sourceURL": "https://ffmpeg.org/download.html",
-      "basis": "licence string read from the shipped libraries (each reports LGPL version 2.1 or later)",
-      "verified": true
+      "basis": "share/licenses/ffmpeg in MetalSharp-Wine v18.0.1 (built without GPL parts)",
+      "verified": true,
+      "version": "8.0"
     },
     {
       "id": "gstreamer",
@@ -130,7 +299,7 @@
       "sourceURL": "https://gitlab.freedesktop.org/gstreamer/gstreamer",
       "basis": "licence file in the upstream or fork repository",
       "verified": true,
-      "version": "1.28.x"
+      "version": "1.26.7"
     },
     {
       "id": "glib",
@@ -142,7 +311,8 @@
       ],
       "sourceURL": "https://gitlab.gnome.org/GNOME/glib",
       "basis": "licence file in the upstream or fork repository",
-      "verified": true
+      "verified": true,
+      "version": "2.86.0"
     },
     {
       "id": "libffi",
@@ -154,7 +324,8 @@
       ],
       "sourceURL": "https://github.com/libffi/libffi",
       "basis": "licence file in the upstream or fork repository",
-      "verified": true
+      "verified": true,
+      "version": "3.5.2"
     },
     {
       "id": "brotli",
@@ -178,7 +349,8 @@
       ],
       "sourceURL": "https://www.gnu.org/software/gettext/",
       "basis": "Homebrew formula metadata (licence text is the standard text; not checked against the shipped source)",
-      "verified": false
+      "verified": false,
+      "version": "0.26"
     },
     {
       "id": "vulkan-loader",
@@ -190,7 +362,8 @@
       ],
       "sourceURL": "https://github.com/KhronosGroup/Vulkan-Loader",
       "basis": "licence file in the upstream or fork repository",
-      "verified": true
+      "verified": true,
+      "version": "1.4.363"
     },
     {
       "id": "freetype",
@@ -203,6 +376,7 @@
       "sourceURL": "https://freetype.org",
       "basis": "licence file in the upstream or fork repository",
       "verified": true,
+      "version": "2.14.1",
       "note": "FreeType is dual-licensed (FTL or GPL-2.0-or-later); Tether relies on the FreeType Licence."
     },
     {
@@ -216,6 +390,7 @@
       "sourceURL": "https://gitlab.com/gnutls/gnutls",
       "basis": "licence file in the upstream or fork repository",
       "verified": true,
+      "version": "3.8.10",
       "note": "The library is LGPL; its command-line tools (not shipped) are GPL."
     },
     {
@@ -229,6 +404,7 @@
       "sourceURL": "https://git.lysator.liu.se/nettle/nettle",
       "basis": "licence file in the upstream or fork repository",
       "verified": true,
+      "version": "3.10.2",
       "note": "Tether relies on the LGPL option."
     },
     {
@@ -242,6 +418,7 @@
       "sourceURL": "https://gmplib.org",
       "basis": "Homebrew formula metadata (licence text is the standard text; not checked against the shipped source)",
       "verified": false,
+      "version": "6.3.0",
       "note": "Tether relies on the LGPL option."
     },
     {
@@ -255,6 +432,7 @@
       "sourceURL": "https://gitlab.com/libidn/libidn2",
       "basis": "Homebrew formula metadata (licence text is the standard text; not checked against the shipped source)",
       "verified": false,
+      "version": "2.3.8",
       "note": "Tether relies on the LGPL option. Parts are under other licences (see the source)."
     },
     {
@@ -279,7 +457,8 @@
       ],
       "sourceURL": "https://www.gnu.org/software/libtasn1/",
       "basis": "Homebrew formula metadata (licence text is the standard text; not checked against the shipped source)",
-      "verified": false
+      "verified": false,
+      "version": "4.20.0"
     },
     {
       "id": "libunistring",
@@ -292,6 +471,7 @@
       "sourceURL": "https://www.gnu.org/software/libunistring/",
       "basis": "Homebrew formula metadata (licence text is the standard text; not checked against the shipped source)",
       "verified": false,
+      "version": "1.3",
       "note": "Tether relies on the LGPL option."
     },
     {
@@ -304,7 +484,8 @@
       ],
       "sourceURL": "https://github.com/pnggroup/libpng",
       "basis": "licence file in the upstream or fork repository",
-      "verified": true
+      "verified": true,
+      "version": "1.6.50"
     },
     {
       "id": "sdl",
@@ -316,7 +497,8 @@
       ],
       "sourceURL": "https://github.com/libsdl-org/SDL",
       "basis": "licence file in the upstream or fork repository",
-      "verified": true
+      "verified": true,
+      "version": "2.32.10"
     }
   ]
 }

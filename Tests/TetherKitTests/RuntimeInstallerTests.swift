@@ -154,7 +154,40 @@ import Testing
             #expect(r.sha256.count == 64 && r.sha256.allSatisfy(\.isHexDigit))
             #expect(r.features.contains("msync"))
         }
-        #expect(catalog.source(version: nil) != nil)
+        #expect(catalog.source(version: nil)?.version == "0.4.0")
+        #expect(catalog.source(version: "0.3.0") != nil)
+        #expect(catalog.source(version: "0.2.0") != nil)
         #expect(catalog.source(version: "no-such-version") == nil)
+    }
+
+    @Test func zipArchiveInstallsAndPreservesSymlink() async throws {
+        let fm = FileManager.default
+        let appRoot = work.appendingPathComponent("zip-root/Test.app/Contents")
+        let macOS = appRoot.appendingPathComponent("MacOS")
+        try fm.createDirectory(at: macOS, withIntermediateDirectories: true)
+        let wine = macOS.appendingPathComponent("wine")
+        try "#!/bin/sh\n".write(to: wine, atomically: true, encoding: .utf8)
+        try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: wine.path)
+        try fm.createSymbolicLink(atPath: appRoot.appendingPathComponent("bin").path, withDestinationPath: "MacOS")
+
+        let zipURL = work.appendingPathComponent("runtime-\(UUID().uuidString).zip")
+        let ditto = Process()
+        ditto.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
+        ditto.arguments = ["-c", "-k", "--keepParent", work.appendingPathComponent("zip-root/Test.app").path, zipURL.path]
+        try ditto.run()
+        ditto.waitUntilExit()
+        #expect(ditto.terminationStatus == 0)
+
+        let s = RuntimeSource(
+            version: "8.8.8", wineVersion: "12.0", features: ["msync", "graphics-env"],
+            components: [.init(name: "wine", version: "12.0", source: nil)],
+            url: URL(string: "https://example.invalid/Test.zip")!,
+            sha256: try sha(zipURL), size: 1, stripComponents: 2, minimumMacOS: "27.0"
+        )
+        let mac27 = OperatingSystemVersion(majorVersion: 27, minorVersion: 3, patchVersion: 1)
+        let installed = try await installer(serving: zipURL, os: mac27).install(s)
+        #expect(fm.isExecutableFile(atPath: installed.wineBinary.path))
+        let binAttrs = try fm.attributesOfItem(atPath: installed.root.appendingPathComponent("bin").path)
+        #expect(binAttrs[.type] as? FileAttributeType == .typeSymbolicLink)
     }
 }

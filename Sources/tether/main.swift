@@ -264,14 +264,15 @@ struct RuntimeCommand: ParsableCommand {
         @Argument(help: "Runtime version (default: newest in the catalog).") var version: String?
 
         func run() throws {
-            guard let source = RuntimeCatalog.bundled().source(version: version) else {
+            let catalog = RuntimeCatalog.bundled()
+            guard let source = version.map({ catalog.source(version: $0) }) ?? catalog.bestSource(for: ProcessInfo.processInfo.operatingSystemVersion) else {
                 throw ValidationError("No runtime \(version.map { "'\($0)'" } ?? "") in the catalog.")
             }
             let mb = Double(source.size) / 1_000_000
             print("Installing runtime \(source.version) (wine \(source.wineVersion)), \(String(format: "%.0f", mb)) MB from \(source.url.host ?? "?")…")
             print("The download is verified against a pinned SHA-256 before anything is unpacked.")
             do {
-                let runtime = try blocking { try await RuntimeInstaller().install(source) }
+                let runtime = try blocking { try await RuntimeInstaller.withLiveProgress().install(source) }
                 print("Installed \(runtime.version) at \(runtime.root.path)")
             } catch RuntimeInstallError.alreadyInstalled(let v) {
                 print("Runtime \(v) is already installed.")

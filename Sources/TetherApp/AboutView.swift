@@ -61,8 +61,8 @@ struct NoticesView: View {
     private var overview: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Notices").font(.title2.bold())
-            Text("Tether is free software. The Wine runtime it runs games with is built by the Mach9 project from Wine, FEX, DXMT, vkd3d-proton and Mesa, and ships with libraries under the licences listed here.")
-            Text("Pick a component to read its licence and find its source code. Where a licence requires it, the source for the exact build shipped is linked from the component, and the libraries are included as separate, replaceable files.")
+            Text("Tether is free software. It does not bundle a Wine runtime by default: users download the unmodified signed upstream release (MetalSharp-Wine v18.0.1, or Mach9 arm64-11.20-5 for rollback / macOS 26.x) directly on demand, verified by pinned SHA-256.")
+            Text("Pick a component to read its licence and find its source code. Components bundled inside the downloaded runtime retain their own licences (including AGPL-3.0 glue and Apple's non-commercial terms for GPTK 4.0 beta 4 D3DMetal and Metal Shader Converter).")
             Text("A ? marks a component whose licence still rests on package metadata and hasn't been checked against its source.")
                 .foregroundStyle(.secondary)
             Spacer()

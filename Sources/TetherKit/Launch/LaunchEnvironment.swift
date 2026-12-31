@@ -17,9 +17,13 @@ public struct LaunchEnvironment: Sendable {
     public static func isProtected(_ key: String) -> Bool {
         let owned: Set<String> = [
             "WINEPREFIX", "WINEDLLOVERRIDES", "WINEDLLPATH", "WINESERVER", "WINELOADER", "PATH",
-            // The runtime's compat rules are written by Tether (CompatRules.swift) and may only
+            // Mach9's compat rules are written by Tether (CompatRules.swift) and may only
             // choose graphics implementations; they can also carry arguments, env and overrides.
             "WINE_COMPATDB", "WINE_COMPATDB_FILE",
+            // MetalSharp-Wine backend lane & D3DMetal directory are Tether-owned.
+            "GRAPHICS_BACKEND", "D3DMETAL_RUNTIME_DIR",
+            // ADR 0003: never hide or disguise Wine.
+            "HideWineExports",
         ]
         return owned.contains(key) || key.hasPrefix("DYLD_")
     }
@@ -56,15 +60,17 @@ public struct LaunchEnvironment: Sendable {
 
         var env: [String: String] = options.baseEnvironment.filter { Self.inheritedKeys.contains($0.key) }
 
+        let usesGraphicsEnv = runtime.supports(feature: GraphicsBackends.graphicsEnvFeature)
+
         // Core
         env["PATH"] = [runtime.root.appendingPathComponent("bin").path, "/usr/bin", "/bin", "/usr/sbin", "/sbin"]
             .joined(separator: ":")
         env["WINEPREFIX"] = bottle.prefixURL.path
         env["WINEDEBUG"] = options.debug ? "fixme-all,err+all" : "-all"
-        if let extra = backend.builtinSearchPath(runtime: runtime, paths: paths) {
+        if !usesGraphicsEnv, let extra = backend.builtinSearchPath(runtime: runtime, paths: paths) {
             env["WINEDLLPATH"] = extra.path
         }
-        // Always point a managed runtime at the bottle's rules file (even when empty): the file is
+        // Always point a Mach9 compat-rules runtime at the bottle's rules file (even when empty): the file is
         // rewritten before each launch, and a game started by a running Steam reads it fresh,
         // whereas an inherited WINE_COMPATDB value would be stale.
         if runtime.supports(feature: GraphicsBackends.compatRulesFeature) {
@@ -72,8 +78,21 @@ public struct LaunchEnvironment: Sendable {
         }
 
         // Backend
-        let backendOptions = BackendOptions(showHUD: bottle.config.showPerformanceHUD, cacheDirectory: bottle.cacheURL)
+        let backendOptions = BackendOptions(
+            showHUD: bottle.config.showPerformanceHUD,
+            cacheDirectory: bottle.cacheURL,
+            debug: options.debug
+        )
         env.merge(backend.environment(options: backendOptions)) { _, new in new }
+        if usesGraphicsEnv {
+            if let lane = backend.graphicsEnvValue {
+                env["GRAPHICS_BACKEND"] = lane
+            }
+            if !options.debug {
+                if runtime.supports(feature: "fex") { env["FEX_SILENTLOG"] = "1" }
+                env["VKD3D_DEBUG"] = "none"
+            }
+        }
 
         // Sync: bottle > profile > msync. Degrade to esync if the runtime lacks msync.
         let sync = bottle.config.sync ?? profile?.sync ?? .msync
@@ -86,10 +105,11 @@ public struct LaunchEnvironment: Sendable {
             break
         }
 
-        // DLL overrides: backend's own + policy-filtered profile overrides.
+        // DLL overrides: backend's own (skipped for graphics-env runtimes that route internally)
+        // + policy-filtered profile overrides.
         let filtered = OverridePolicy.filter(profile?.dllOverrides ?? [])
         rejectedOverrides = filtered.rejected
-        var overrides = backend.dllOverrides + filtered.allowed
+        var overrides = (usesGraphicsEnv ? [] : backend.dllOverrides) + filtered.allowed
         // Host-side: don't let Wine generate macOS menu/desktop entries on every launch.
         overrides.append(DLLOverride("winemenubuilder.exe", .disabled))
         env["WINEDLLOVERRIDES"] = DLLOverride.render(overrides)

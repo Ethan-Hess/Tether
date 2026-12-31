@@ -38,8 +38,8 @@ struct SteamLibraryView: View {
                 ProgressView().frame(maxHeight: .infinity)
             }
         }
-        // Re-read when the bottle starts or stops (an install or update just finished, say).
-        .task(id: model.runStateVersion) {
+        // Re-read when this bottle starts or stops (an install or update just finished, say).
+        .task(id: model.isRunning(bottle)) {
             await model.loadLibrary(bottle)
             // While this tab is open, notice games started from Steam's own window too.
             while !Task.isCancelled {
@@ -118,16 +118,29 @@ private struct GameCard: View {
         let shape = RoundedRectangle(cornerRadius: 6)
         Group {
             if let url = model.artwork[app.appID] {
-                AsyncImage(url: url) { $0.resizable().scaledToFill() } placeholder: { Color.gray.opacity(0.2) }
-            } else {
-                ZStack {
-                    Color.gray.opacity(0.2)
-                    Image(systemName: "gamecontroller").font(.largeTitle).foregroundStyle(.secondary)
+                AsyncImage(url: url) { phase in
+                    switch phase {
+                    case .success(let image):
+                        image.resizable().scaledToFill()
+                    case .failure:
+                        placeholder
+                    default:
+                        Color.gray.opacity(0.2)
+                    }
                 }
+            } else {
+                placeholder
             }
         }
         .aspectRatio(460.0 / 215.0, contentMode: .fit)
         .clipShape(shape)
+    }
+
+    private var placeholder: some View {
+        ZStack {
+            Color.gray.opacity(0.2)
+            Image(systemName: "gamecontroller").font(.largeTitle).foregroundStyle(.secondary)
+        }
     }
 
     private var detail: String {

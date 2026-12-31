@@ -4,6 +4,7 @@ import TetherKit
 struct BottleListView: View {
     @Environment(AppModel.self) private var model
     @State private var showingCreate = false
+    @State private var bottleToDelete: Bottle?
 
     var body: some View {
         @Bindable var model = model
@@ -12,20 +13,29 @@ struct BottleListView: View {
                 RuntimeBanner()
                 List(selection: $model.selection) {
                     ForEach(model.bottles) { bottle in
-                    HStack {
-                        Label(bottle.name, systemImage: "shippingbox")
-                        Spacer()
-                        if model.isRunning(bottle) {
-                            Circle().fill(.green).frame(width: 8, height: 8).help("Running")
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Label(bottle.name, systemImage: "shippingbox")
+                                Text(subtitle(for: bottle))
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                                    .padding(.leading, 22)
+                            }
+                            Spacer()
+                            if model.isRunning(bottle) {
+                                Circle().fill(.green).frame(width: 8, height: 8).help("Running")
+                            }
                         }
-                    }
-                    .contextMenu {
-                        if model.isRunning(bottle) {
-                            Button("Stop") { model.stop(bottle) }
+                        .tag(bottle.id)
+                        .contextMenu {
+                            if model.isRunning(bottle) {
+                                Button("Stop") { model.stop(bottle) }
+                            }
+                            Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([bottle.root]) }
+                            Divider()
+                            Button("Delete…", role: .destructive) { bottleToDelete = bottle }
+                                .disabled(model.isRunning(bottle) || model.isBusy(bottle))
                         }
-                        Button("Delete…", role: .destructive) { model.selection = bottle.id }
-                            .disabled(model.isRunning(bottle))
-                    }
                     }
                     if !model.problems.isEmpty {
                         Section("Can't open") {
@@ -61,6 +71,18 @@ struct BottleListView: View {
             }
         }
         .sheet(isPresented: $showingCreate) { CreateBottleSheet() }
+        .confirmationDialog(
+            "Delete '\(bottleToDelete?.name ?? "")'?",
+            isPresented: Binding(get: { bottleToDelete != nil }, set: { if !$0 { bottleToDelete = nil } })
+        ) {
+            Button("Delete Bottle and Everything in It", role: .destructive) {
+                if let b = bottleToDelete { model.delete(b) }
+                bottleToDelete = nil
+            }
+            Button("Cancel", role: .cancel) { bottleToDelete = nil }
+        } message: {
+            Text("This permanently deletes the Wine prefix, installed games and saves inside this bottle. It can't be undone.")
+        }
         .alert(
             model.alert?.title ?? "",
             isPresented: Binding(get: { model.alert != nil }, set: { if !$0 { model.alert = nil } })
@@ -69,6 +91,12 @@ struct BottleListView: View {
         } message: {
             Text(model.alert?.message ?? "")
         }
+    }
+
+    private func subtitle(for bottle: Bottle) -> String {
+        let backend = bottle.config.backend?.rawValue ?? "auto"
+        let runtime = bottle.config.runtimeVersion ?? "latest"
+        return "\(backend) · \(runtime)"
     }
 }
 
@@ -94,7 +122,9 @@ struct CreateBottleSheet: View {
                 }
                 Picker("Graphics backend", selection: $backend) {
                     Text("Automatic").tag(GraphicsBackendID?.none)
-                    ForEach(GraphicsBackends.all, id: \.id) { b in Text(b.displayName).tag(Optional(b.id)) }
+                    ForEach(model.availableBackends(for: model.runtimes.last), id: \.id) { b in
+                        Text(b.displayName).tag(Optional(b.id))
+                    }
                 }
                 Picker("Windows version", selection: $windows) {
                     ForEach(WindowsVersion.allCases, id: \.self) { Text($0.rawValue).tag($0) }

@@ -39,6 +39,10 @@ final class AppModel {
     /// Policy and backend notes from each bottle's latest launch.
     var notices: [String: [String]] = [:]
     var isInstallingRuntime = false
+    var installingRuntimeVersion: String?
+    var runtimeInstallProgress: RuntimeInstallProgress?
+    var dismissedUpgradeVersion: String?
+    private var runtimeInstallTask: Task<Void, Never>?
     var alert: AlertInfo?
     var settings: AppSettings
     /// Installed Steam games per bottle name; nil until the first read.
@@ -103,14 +107,21 @@ final class AppModel {
 
     // MARK: - Steam library
 
-    /// Reads the bottle's installed games, then fetches any missing artwork.
+    /// Reads the bottle's installed games, then fetches any missing artwork concurrently.
     func loadLibrary(_ bottle: Bottle) async {
         // Steam's support software (redistributables, runtimes) isn't playable, so it's left out.
         let apps = await Task.detached { SteamLibrary.installedApps(in: bottle).filter { !$0.isTool } }.value
         steamApps[bottle.name] = apps
         let store = artworkStore
-        for app in apps where artwork[app.appID] == nil {
-            if let url = await store.fetch(appID: app.appID) { artwork[app.appID] = url }
+        let missing = apps.map(\.appID).filter { artwork[$0] == nil }
+        guard !missing.isEmpty else { return }
+        await withTaskGroup(of: (Int, URL?).self) { group in
+            for appID in missing {
+                group.addTask { (appID, await store.fetch(appID: appID)) }
+            }
+            for await (appID, url) in group {
+                if let url { artwork[appID] = url }
+            }
         }
     }
 
@@ -286,7 +297,35 @@ final class AppModel {
     }
 
     var hasRuntime: Bool { !runtimes.isEmpty }
-    var runtimeSource: RuntimeSource? { catalog.source(version: nil) }
+    var runtimeSource: RuntimeSource? {
+        catalog.bestSource(for: ProcessInfo.processInfo.operatingSystemVersion)
+    }
+
+    /// Newer catalog runtime supported on this Mac than any currently installed runtime.
+    var newerCompatibleRuntime: RuntimeSource? {
+        guard let latest = runtimeSource, let current = runtimes.last else { return nil }
+        guard latest.version.compare(current.version, options: .numeric) == .orderedDescending else { return nil }
+        return latest
+    }
+
+    /// Backends worth presenting in pickers for the given runtime (hides `runtimeManaged` on
+    /// `graphics-env` runtimes where `GRAPHICS_BACKEND` selects the lane directly).
+    func availableBackends(for runtime: WineRuntime?) -> [any GraphicsBackend] {
+        let usesGraphicsEnv: Bool
+        if let runtime {
+            usesGraphicsEnv = runtime.supports(feature: GraphicsBackends.graphicsEnvFeature)
+        } else {
+            usesGraphicsEnv = runtimeSource?.features.contains(GraphicsBackends.graphicsEnvFeature) ?? false
+        }
+        return GraphicsBackends.all.filter { backend in
+            if backend.id == .runtimeManaged && usesGraphicsEnv { return false }
+            return true
+        }
+    }
+
+    func resolveRuntime(for bottle: Bottle) -> WineRuntime? {
+        try? RuntimeStore(paths: paths).resolve(version: bottle.config.runtimeVersion)
+    }
 
     func bottle(_ id: Bottle.ID?) -> Bottle? { bottles.first { $0.id == id } }
     func isRunning(_ bottle: Bottle) -> Bool { runningBottles.contains(bottle.name) }
@@ -306,21 +345,61 @@ final class AppModel {
             .sorted { $0.version.compare($1.version, options: .numeric) == .orderedDescending }
     }
 
-    /// Installs a catalog runtime (the newest by default). Older ones are how a bottle goes back
+    /// Installs a catalog runtime (the newest compatible by default). Older ones are how a bottle goes back
     /// to a runtime it worked with.
     func installRuntime(_ source: RuntimeSource? = nil) {
         guard let source = source ?? runtimeSource, !isInstallingRuntime else { return }
         isInstallingRuntime = true
-        Task {
-            defer { isInstallingRuntime = false }
+        installingRuntimeVersion = source.version
+        runtimeInstallProgress = .downloading(bytesReceived: 0, totalBytes: source.size)
+        let paths = self.paths
+        runtimeInstallTask = Task { [weak self] in
+            defer {
+                self?.isInstallingRuntime = false
+                self?.installingRuntimeVersion = nil
+                self?.runtimeInstallProgress = nil
+                self?.runtimeInstallTask = nil
+            }
             do {
-                try await RuntimeInstaller(paths: paths).install(source)
+                let installer = RuntimeInstaller.withLiveProgress(paths: paths)
+                try await installer.install(source) { [weak self] progress in
+                    Task { @MainActor in
+                        guard let self, self.isInstallingRuntime, self.installingRuntimeVersion == source.version else { return }
+                        self.runtimeInstallProgress = progress
+                    }
+                }
+            } catch is CancellationError {
+                // User cancelled the download.
+            } catch let error as URLError where error.code == .cancelled {
+                // User cancelled the download.
             } catch RuntimeInstallError.alreadyInstalled {
                 // Nothing to do; the refresh below shows it.
             } catch {
-                fail("Couldn't install the runtime", error)
+                self?.fail("Couldn't install the runtime", error)
             }
-            refreshSystem()
+            self?.refreshSystem()
+        }
+    }
+
+    func cancelRuntimeInstall() {
+        runtimeInstallTask?.cancel()
+    }
+
+    func removeRuntime(_ runtime: WineRuntime) {
+        guard !runtime.isEmbedded else { return }
+        guard runningBottles.isEmpty, activity.isEmpty else {
+            alert = AlertInfo(title: "Something is running", message: "Stop every bottle before removing a Wine runtime.")
+            return
+        }
+        let store = RuntimeStore(paths: paths)
+        let version = runtime.version
+        Task { [weak self] in
+            do {
+                try await Task.detached { try store.remove(version: version) }.value
+            } catch {
+                self?.fail("Couldn't remove runtime \(version)", error)
+            }
+            self?.refreshSystem()
         }
     }
 
