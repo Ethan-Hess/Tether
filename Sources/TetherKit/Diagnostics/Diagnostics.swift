@@ -50,7 +50,7 @@ public struct SystemCheck: Sendable {
         items.append(Item(name: "macOS ≥ 14", ok: v.majorVersion >= 14, detail: "\(v.majorVersion).\(v.minorVersion).\(v.patchVersion)"))
 
         // The arm64 + FEX runtime needs the cross-architecture entitlement path (ADR 0005).
-        // MetalSharp-Wine 0.3.0 requires macOS 27+; Mach9 0.2.0 rollback requires macOS 26.4+.
+        // MetalSharp-Wine 0.4.0 requires macOS 27+; Mach9 0.3.0 (v0.4.0) rollback requires macOS 26.4+.
         let canRunGames = RuntimeInstaller.os(v, isAtLeast: "26.4")
         let canRunLatest = RuntimeInstaller.os(v, isAtLeast: "27.0")
         items.append(Item(
@@ -59,7 +59,7 @@ public struct SystemCheck: Sendable {
             detail: canRunLatest
                 ? "ok (macOS 27+ supported)"
                 : (canRunGames
-                    ? "ok for Mach9 0.2.0; MetalSharp-Wine 0.3.0 needs macOS 27+"
+                    ? "ok for Mach9 0.3.0; MetalSharp-Wine 0.4.0 needs macOS 27+"
                     : "the app works, but the Wine runtime needs macOS 26.4 or newer")
         ))
 

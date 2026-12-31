@@ -2,7 +2,7 @@ import SwiftUI
 import TetherKit
 
 /// Shown above the bottle list until a Wine runtime is installed, or when a newer compatible
-/// runtime (e.g. MetalSharp-Wine 0.3.0 on macOS 27+) is available in the catalog.
+/// runtime (e.g. MetalSharp-Wine 0.4.0 on macOS 27+) is available in the catalog.
 struct RuntimeBanner: View {
     @Environment(AppModel.self) private var model
 

@@ -154,7 +154,8 @@ import Testing
             #expect(r.sha256.count == 64 && r.sha256.allSatisfy(\.isHexDigit))
             #expect(r.features.contains("msync"))
         }
-        #expect(catalog.source(version: nil)?.version == "0.3.0")
+        #expect(catalog.source(version: nil)?.version == "0.4.0")
+        #expect(catalog.source(version: "0.3.0") != nil)
         #expect(catalog.source(version: "0.2.0") != nil)
         #expect(catalog.source(version: "no-such-version") == nil)
     }

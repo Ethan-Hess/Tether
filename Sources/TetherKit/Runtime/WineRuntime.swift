@@ -9,7 +9,7 @@ public struct RuntimeManifest: Codable, Hashable, Sendable {
         public var source: String?    // upstream URL or git revision
     }
 
-    public var version: String        // Tether runtime version, e.g. "0.3.0"
+    public var version: String        // Tether runtime version, e.g. "0.4.0"
     public var wineVersion: String    // e.g. "12.0-rc1"
     public var features: [String]     // e.g. ["msync", "fex", "graphics-env"]
     public var components: [Component]
@@ -42,10 +42,10 @@ public struct RuntimeManifest: Codable, Hashable, Sendable {
 ///   lib/wine/aarch64-unix/wine.app   signed loader carrying the cross-architecture entitlement
 ///   backends/<backend-id>/...        only for runtimes where Tether bundles backends itself
 /// ```
-/// MetalSharp-Wine (`0.3.0`) also carries its own built-in graphics lanes under `lib/{mullion,dxvk,vkd3d-proton}/`,
+/// MetalSharp-Wine (`0.4.0`) also carries its own built-in graphics lanes under `lib/{mullion,dxvk,vkd3d-proton}/`,
 /// Apple's unmodified `D3DMetal.framework` under `share/metalsharp/runtime/d3dmetal-gptk4-beta4/`, and
 /// `lib/libmetalirconverter.dylib`.
-/// Mach9 (`0.2.0` rollback) ships DXMT and wined3d under `lib/wine/` and picks them via `WINE_COMPATDB_FILE`.
+/// Mach9 (`0.3.0` rollback) ships DXMT and wined3d under `lib/wine/` and picks them via `WINE_COMPATDB_FILE`.
 public struct WineRuntime: Hashable, Sendable {
     public let root: URL
     public let manifest: RuntimeManifest

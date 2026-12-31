@@ -12,7 +12,7 @@ Key inspection findings:
 - MetalSharp-Wine selects graphics lanes via `GRAPHICS_BACKEND` (`dxmt`, `d3dmetal`, `vkd3d`, `dxvk`, `wine`), not Mach9's `WINE_COMPATDB_FILE`.
 
 ## Decisions
-1. **Add MetalSharp-Wine `v18.0.1` as runtime `0.3.0` (`minimumMacOS: "27.0"`).** Keep Mach9 `0.2.0` (`minimumMacOS: "26.4"`) in `catalog.json` for rollback and macOS 26.x hosts.
+1. **Add MetalSharp-Wine `v18.0.1` as runtime `0.4.0` (`minimumMacOS: "27.0"`).** Keep Mach9 `0.3.0` (`v0.4.0`, `minimumMacOS: "26.4"`) in `catalog.json` for rollback and macOS 26.x hosts.
 2. **Download-on-demand by default (supersedes ADR 0006's embedding default).** `scripts/package-app.sh` defaults to `--no-runtime` so `Tether.app` remains a few MB. Users click **Download & Install Runtime…** in-app (with live byte progress, SHA-256 verification, and `ditto -x -k` extraction preserving symlinks and signatures). `--embed-runtime` remains available for offline/local testing and guards `wine.app` plus all Apple-signed binaries from re-signing.
 3. **Option A for Steam per-game backend selection.** Tether sets `GRAPHICS_BACKEND` via the launch environment only and writes zero files inside Steam game directories (avoiding `.metalsharp/launch.env` side effects inside game folders).
 4. **Strict legal & anti-cheat boundaries.**
@@ -21,10 +21,10 @@ Key inspection findings:
    - **Anti-cheat (ADR 0003):** `HideWineExports`, `GRAPHICS_BACKEND`, and `D3DMETAL_RUNTIME_DIR` are added to `LaunchEnvironment.isProtected(_:)`.
 
 ## Exit Trigger
-If Tether ever becomes **commercial or paid**, or if Apple modifies or revokes the GPTK 4.0 beta / Metal Shader Converter license terms, remove MetalSharp-Wine `0.3.0`'s bundled/auto-fetched Apple binaries and revert to user-imported GPTK (`UserComponents/d3dmetal`) plus open-source backends only.
+If Tether ever becomes **commercial or paid**, or if Apple modifies or revokes the GPTK 4.0 beta / Metal Shader Converter license terms, remove MetalSharp-Wine `0.4.0`'s bundled/auto-fetched Apple binaries and revert to user-imported GPTK (`UserComponents/d3dmetal`) plus open-source backends only.
 
 ## Consequences
 - `Tether.app` and release DMGs stay tiny and well below GitHub Releases' 2 GiB limit.
 - Tether does not directly redistribute Apple proprietary binaries or AGPL-3.0 archives; users download the notarized upstream archive directly from GitHub.
 - Steam child games share the bottle's `GRAPHICS_BACKEND` until a future opt-in per-game mechanism is chosen.
-- Requires macOS 27+ for `0.3.0` (`0.2.0` serves macOS 26.4–26.x).
+- Requires macOS 27+ for `0.4.0` (`0.3.0` serves macOS 26.4–26.x).

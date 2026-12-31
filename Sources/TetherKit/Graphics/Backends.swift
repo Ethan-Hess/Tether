@@ -65,7 +65,7 @@ public struct DXVKBackend: GraphicsBackend {
 
 /// Apple's D3DMetal from the Game Porting Toolkit.
 ///
-/// Tether itself does not redistribute D3DMetal in `Tether.app`. On MetalSharp-Wine (`0.3.0`),
+/// Tether itself does not redistribute D3DMetal in `Tether.app`. On MetalSharp-Wine (`0.4.0`),
 /// the user downloads the unmodified upstream release on demand, which includes GPTK 4.0 beta 4
 /// arm64 D3DMetal for non-commercial use. On other runtimes, users import it themselves into
 /// `UserComponents/d3dmetal`.

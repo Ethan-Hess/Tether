@@ -10,9 +10,9 @@ import Testing
 
     init() throws {
         runtime = WineRuntime(
-            root: home.paths.runtimes.appendingPathComponent("0.3.0"),
+            root: home.paths.runtimes.appendingPathComponent("0.4.0"),
             manifest: RuntimeManifest(
-                version: "0.3.0",
+                version: "0.4.0",
                 wineVersion: "12.0-rc1",
                 features: ["msync", "fex", "arm64ec", "graphics-env", "notarized-loader", "bundled-d3dmetal"],
                 components: [],
@@ -101,7 +101,7 @@ import Testing
         let catalog = RuntimeCatalog.bundled()
         let mac26 = OperatingSystemVersion(majorVersion: 26, minorVersion: 6, patchVersion: 2)
         let mac27 = OperatingSystemVersion(majorVersion: 27, minorVersion: 3, patchVersion: 1)
-        #expect(catalog.bestSource(for: mac26)?.version == "0.2.0")
-        #expect(catalog.bestSource(for: mac27)?.version == "0.3.0")
+        #expect(catalog.bestSource(for: mac26)?.version == "0.3.0")
+        #expect(catalog.bestSource(for: mac27)?.version == "0.4.0")
     }
 }
