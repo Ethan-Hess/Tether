@@ -84,12 +84,22 @@ public struct RuntimeInstaller: Sendable {
         expectedSize: Int64,
         onProgress: RuntimeProgressHandler?
     ) async throws -> URL {
-        try await withCheckedThrowingContinuation { continuation in
-            let delegate = DownloadProgressDelegate(expectedSize: expectedSize, onProgress: onProgress, continuation: continuation)
-            let session = URLSession(configuration: .default, delegate: delegate, delegateQueue: nil)
-            let task = session.downloadTask(with: url)
-            delegate.attach(session: session)
-            task.resume()
+        let holder = DownloadTaskHolder()
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                let delegate = DownloadProgressDelegate(expectedSize: expectedSize, onProgress: onProgress, continuation: continuation)
+                let session = URLSession(configuration: .default, delegate: delegate, delegateQueue: nil)
+                let task = session.downloadTask(with: url)
+                holder.set(task)
+                delegate.attach(session: session)
+                if Task.isCancelled {
+                    task.cancel()
+                } else {
+                    task.resume()
+                }
+            }
+        } onCancel: {
+            holder.cancel()
         }
     }
 
@@ -237,6 +247,28 @@ public struct RuntimeInstaller: Sendable {
             throw RuntimeInstallError.extractionFailed(message.isEmpty ? "\(URL(fileURLWithPath: executable).lastPathComponent) exited with \(process.terminationStatus)" : message)
         }
         return String(decoding: outData, as: UTF8.self)
+    }
+}
+
+private final class DownloadTaskHolder: @unchecked Sendable {
+    private let lock = NSLock()
+    private var task: URLSessionDownloadTask?
+    private var cancelled = false
+
+    func set(_ task: URLSessionDownloadTask) {
+        let shouldCancel = lock.withLock {
+            self.task = task
+            return cancelled
+        }
+        if shouldCancel { task.cancel() }
+    }
+
+    func cancel() {
+        let toCancel = lock.withLock { () -> URLSessionDownloadTask? in
+            cancelled = true
+            return task
+        }
+        toCancel?.cancel()
     }
 }
 

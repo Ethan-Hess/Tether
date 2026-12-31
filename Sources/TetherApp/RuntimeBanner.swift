@@ -1,7 +1,8 @@
 import SwiftUI
 import TetherKit
 
-/// Shown above the bottle list until a Wine runtime is installed.
+/// Shown above the bottle list until a Wine runtime is installed, or when a newer compatible
+/// runtime (e.g. MetalSharp-Wine 0.3.0 on macOS 27+) is available in the catalog.
 struct RuntimeBanner: View {
     @Environment(AppModel.self) private var model
 
@@ -17,6 +18,29 @@ struct RuntimeBanner: View {
             .padding()
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+            .padding([.horizontal, .top], 8)
+        } else if let upgrade = model.newerCompatibleRuntime, model.dismissedUpgradeVersion != upgrade.version {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Label("Runtime \(upgrade.version) available", systemImage: "arrow.down.circle.fill")
+                        .font(.subheadline.bold())
+                        .foregroundStyle(.blue)
+                    Spacer()
+                    Button {
+                        model.dismissedUpgradeVersion = upgrade.version
+                    } label: {
+                        Image(systemName: "xmark").font(.caption)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Dismiss")
+                }
+                Text("Wine \(upgrade.wineVersion) · \(ByteCountFormatter.string(fromByteCount: upgrade.size, countStyle: .file)) download")
+                    .font(.caption).foregroundStyle(.secondary)
+                InstallRuntimeButton(source: upgrade, label: "Update to \(upgrade.version)…")
+            }
+            .padding(10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.blue.opacity(0.10), in: RoundedRectangle(cornerRadius: 8))
             .padding([.horizontal, .top], 8)
         }
     }
@@ -34,26 +58,37 @@ struct RuntimeBanner: View {
     }
 }
 
-/// One-click runtime install with live progress and a confirmation naming the download.
+/// One-click runtime install with live progress, cancel, and a confirmation naming the download.
 /// Used by the sidebar banner and the bottle page.
 struct InstallRuntimeButton: View {
     @Environment(AppModel.self) private var model
+    var source: RuntimeSource? = nil
+    var label: String = "Download & Install Runtime…"
     @State private var confirming = false
+
+    private var targetSource: RuntimeSource? { source ?? model.runtimeSource }
+    private var isInstallingThis: Bool {
+        guard model.isInstallingRuntime else { return false }
+        guard let target = targetSource else { return true }
+        return model.installingRuntimeVersion == target.version
+    }
 
     var body: some View {
         Group {
-            if model.isInstallingRuntime {
-                RuntimeProgressLabel(progress: model.runtimeInstallProgress)
+            if isInstallingThis {
+                RuntimeProgressLabel(progress: model.runtimeInstallProgress) {
+                    model.cancelRuntimeInstall()
+                }
             } else {
-                Button("Download & Install Runtime…") { confirming = true }
-                    .disabled(model.runtimeSource == nil)
+                Button(label) { confirming = true }
+                    .disabled(targetSource == nil || model.isInstallingRuntime)
             }
         }
-        .confirmationDialog("Install runtime \(model.runtimeSource?.version ?? "")?", isPresented: $confirming) {
-            Button("Download and Install") { model.installRuntime() }
+        .confirmationDialog("Install runtime \(targetSource?.version ?? "")?", isPresented: $confirming) {
+            Button("Download and Install") { model.installRuntime(targetSource) }
             Button("Cancel", role: .cancel) {}
         } message: {
-            if let s = model.runtimeSource {
+            if let s = targetSource {
                 Text(Self.confirmMessage(for: s))
             }
         }
@@ -71,6 +106,7 @@ struct InstallRuntimeButton: View {
 
 struct RuntimeProgressLabel: View {
     let progress: RuntimeInstallProgress?
+    var onCancel: (() -> Void)? = nil
 
     var body: some View {
         switch progress {
@@ -79,7 +115,14 @@ struct RuntimeProgressLabel: View {
             let got = ByteCountFormatter.string(fromByteCount: received, countStyle: .file)
             let all = ByteCountFormatter.string(fromByteCount: total, countStyle: .file)
             VStack(alignment: .leading, spacing: 4) {
-                ProgressView(value: fraction)
+                HStack(spacing: 8) {
+                    ProgressView(value: fraction)
+                    if let onCancel {
+                        Button("Cancel", action: onCancel)
+                            .buttonStyle(.borderless)
+                            .font(.caption)
+                    }
+                }
                 Text("Downloading… \(Int(fraction * 100))% (\(got) / \(all))")
                     .font(.caption).foregroundStyle(.secondary)
             }
@@ -97,6 +140,11 @@ struct RuntimeProgressLabel: View {
             HStack(spacing: 6) {
                 ProgressView().controlSize(.small)
                 Text("Downloading…").font(.callout)
+                if let onCancel {
+                    Button("Cancel", action: onCancel)
+                        .buttonStyle(.borderless)
+                        .font(.caption)
+                }
             }
         }
     }

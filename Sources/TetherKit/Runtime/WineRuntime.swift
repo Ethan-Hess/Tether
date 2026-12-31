@@ -142,4 +142,19 @@ public struct RuntimeStore: Sendable {
         guard let latest = all.last else { throw RuntimeStoreError.noRuntimesInstalled }
         return latest
     }
+
+    /// Removes an installed (non-embedded) runtime directory safely.
+    public func remove(version: String) throws {
+        guard !version.isEmpty, version != ".", version != "..",
+              !version.contains("/"), !version.contains("\\")
+        else {
+            throw RuntimeStoreError.notFound(version)
+        }
+        let target = paths.runtimes.appendingPathComponent(version, isDirectory: true)
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: target.path) else {
+            throw RuntimeStoreError.notFound(version)
+        }
+        try fm.removeItem(at: target)
+    }
 }

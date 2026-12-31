@@ -75,4 +75,15 @@ import Testing
         let installed = SystemCheck.run(paths: home.paths, embeddedRoot: embeddedRoot)
         #expect(installed.items.first { $0.name == "Runtime not quarantined" }?.ok == false)
     }
+
+    @Test func removeDeletesInstalledRuntimeAndRejectsUnsafeNames() throws {
+        try add("0.3.0", under: home.paths.runtimes)
+        let s = store(embedded: false)
+        #expect(throws: RuntimeStoreError.notFound("../escape")) { try s.remove(version: "../escape") }
+        #expect(throws: RuntimeStoreError.notFound("a/b")) { try s.remove(version: "a/b") }
+        #expect(throws: RuntimeStoreError.notFound("")) { try s.remove(version: "") }
+        #expect(throws: RuntimeStoreError.notFound("9.9.9")) { try s.remove(version: "9.9.9") }
+        try s.remove(version: "0.3.0")
+        #expect(s.list().isEmpty)
+    }
 }

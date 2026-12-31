@@ -26,11 +26,16 @@ struct BottleOverviewView: View {
                 }
             }
             Section("Graphics") {
+                let activeRuntime = model.resolveRuntime(for: bottle)
                 Picker("Backend", selection: binding(\.backend)) {
                     Text("Automatic").tag(GraphicsBackendID?.none)
-                    ForEach(GraphicsBackends.all, id: \.id) { b in
+                    ForEach(model.availableBackends(for: activeRuntime), id: \.id) { b in
                         Text(b.displayName).tag(Optional(b.id))
                     }
+                }
+                if steamInstalled {
+                    Text("Steam games inherit this bottle's backend.")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
                 Toggle("Performance HUD", isOn: binding(\.showPerformanceHUD))
             }
@@ -106,11 +111,22 @@ struct BottleOverviewView: View {
             if missing, let pinned { Text("\(pinned) · not installed").tag(Optional(pinned)) }
         }
         if missing, let pinned {
-            HStack {
-                Text("This bottle is set to runtime \(pinned), which isn't installed, so it can't start.")
-                    .font(.callout).foregroundStyle(.orange)
-                if let source = model.catalog.source(version: pinned) {
-                    Button("Install \(pinned)") { model.installRuntime(source) }.disabled(model.isInstallingRuntime)
+            let source = model.catalog.source(version: pinned)
+            let compatible = source?.minimumMacOS.map {
+                RuntimeInstaller.os(ProcessInfo.processInfo.operatingSystemVersion, isAtLeast: $0)
+            } ?? true
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text("This bottle is set to runtime \(pinned), which isn't installed, so it can't start.")
+                        .font(.callout).foregroundStyle(.orange)
+                    if let source {
+                        Button("Install \(pinned)") { model.installRuntime(source) }
+                            .disabled(model.isInstallingRuntime || !compatible)
+                    }
+                }
+                if !compatible, let minOS = source?.minimumMacOS {
+                    Text("Runtime \(pinned) requires macOS \(minOS) or newer.")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
             }
         }
@@ -200,6 +216,7 @@ struct AdvancedSection: View {
             }
         }
         .onAppear { if !loaded { load(); loaded = true } }
+        .onChange(of: bottle.config) { _, _ in if !changed { load() } }
     }
 
     private var parsedArguments: [String] {
