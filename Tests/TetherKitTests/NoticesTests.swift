@@ -41,8 +41,9 @@ import Testing
 
     @Test func theRuntimeEngineAndItsSourceAreListed() throws {
         let wine = try #require(catalog.components.first { $0.id == "wine" })
-        #expect(wine.note?.contains("v0.4.0") == true, "the LGPL source for the shipped build must be linked")
-        for id in ["mach9", "fex", "dxmt", "mesa", "tether", "sparkle"] {
+        #expect(wine.note?.contains("v18.0.1") == true, "the LGPL source for MetalSharp-Wine v18.0.1 must be linked")
+        #expect(wine.note?.contains("v0.4.0") == true, "the rollback Mach9 0.3.0 (v0.4.0) build must also be referenced")
+        for id in ["metalsharp-wine", "mach9", "fex", "mullion", "dxmt", "dxvk", "vkd3d-proton", "moltenvk", "winemetalgl", "metalcl", "d3dmetal", "metal-shaderconverter", "mesa", "tether", "sparkle"] {
             #expect(catalog.components.contains { $0.id == id }, "\(id) missing")
         }
     }

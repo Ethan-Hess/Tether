@@ -23,10 +23,10 @@ Tether is an open-source alternative to CrossOver for macOS. It pairs a native S
           │
           ▼
  Graphics backend (pluggable, chosen per game)
-   ├─ DXMT        D3D10/11 → Metal                 (default for D3D11)
-   ├─ D3DMetal    D3D11/12 → Metal                 (Apple GPTK, user-supplied)
-   ├─ DXVK        D3D9–11 → Vulkan → MoltenVK → Metal
-   └─ wined3d     → OpenGL                         (last resort)
+   ├─ Mullion/DXMT  D3D9–12 → Metal                  (default on MetalSharp-Wine 0.3.0)
+   ├─ D3DMetal      D3D10–12 → Metal                 (Apple GPTK 4.0b4 in downloaded runtime, or user-imported)
+   ├─ DXVK          D3D3–11 → Vulkan → MoltenVK → Metal
+   └─ wined3d       → OpenGL / WineMetalGL           (fallback)
           │
           ▼
  Metal / macOS
@@ -151,6 +151,6 @@ and prior art from [Whisky](https://github.com/Whisky-App/Whisky).
 
 ## License
 
-[LGPL-2.1](LICENSE), the same license as Wine. Bundled components keep their own licenses. Apple's D3DMetal is **not** redistributed: you import it from your own Game Porting Toolkit download.
+[LGPL-2.1](LICENSE), the same license as Wine. `Tether.app` does **not** bundle a Wine runtime by default; users download the unmodified signed upstream runtime (`MetalSharp-Wine v18.0.1`, or Mach9 `0.2.0` for rollback / macOS 26.x) on demand. Bundled components inside the downloaded runtime keep their own licenses — including AGPL-3.0 glue and Apple's non-commercial terms for GPTK 4.0 beta 4 `D3DMetal` and Metal Shader Converter. If Tether ever becomes commercial/paid, auto-fetched Apple binaries must be removed and replaced with user-imported GPTK. See [docs/THIRD-PARTY.md](docs/THIRD-PARTY.md).
 
 Tether is not affiliated with CodeWeavers, Apple, Blizzard, or any game publisher. CrossOver is a trademark of CodeWeavers, Inc.

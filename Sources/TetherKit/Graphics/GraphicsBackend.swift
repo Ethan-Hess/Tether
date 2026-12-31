@@ -5,8 +5,9 @@ public enum GraphicsBackendID: String, Codable, CaseIterable, Sendable {
     case dxmt
     /// DXVK: D3D9/10/11 → Vulkan, then MoltenVK: Vulkan → Metal. Broadest compatibility.
     case dxvk
-    /// Apple D3DMetal (from the Game Porting Toolkit). D3D11/12 → Metal.
-    /// Not redistributable: the user must import it themselves.
+    /// Apple D3DMetal (from the Game Porting Toolkit). D3D10/11/12 → Metal (64-bit).
+    /// Either bundled unmodified in MetalSharp-Wine (downloaded on demand, non-commercial only)
+    /// or user-imported from Apple's GPTK DMG into `UserComponents/d3dmetal`.
     case d3dmetal
     /// Wine's built-in wined3d (D3D → OpenGL). Last-resort fallback.
     case wined3d
@@ -59,6 +60,9 @@ public protocol GraphicsBackend: Sendable {
     /// Extra directory to prepend to `WINEDLLPATH`, for backends whose DLLs are
     /// Wine-builtin modules loaded from outside the runtime (e.g. user-supplied D3DMetal).
     func builtinSearchPath(runtime: WineRuntime, paths: TetherPaths) -> URL?
+
+    /// Value for `GRAPHICS_BACKEND` when running on a `graphics-env` runtime (MetalSharp-Wine).
+    var graphicsEnvValue: String? { get }
 }
 
 public extension GraphicsBackend {
@@ -71,6 +75,8 @@ public extension GraphicsBackend {
     }
 
     func builtinSearchPath(runtime: WineRuntime, paths: TetherPaths) -> URL? { nil }
+
+    var graphicsEnvValue: String? { nil }
 }
 
 /// Registry of all known backends.
@@ -79,12 +85,19 @@ public enum GraphicsBackends {
         RuntimeManagedBackend(), DXMTBackend(), DXVKBackend(), D3DMetalBackend(), WineD3DBackend(),
     ]
 
-    /// Runtime feature meaning "this runtime chooses the graphics backend per game itself".
+    /// Runtime feature meaning "this runtime chooses the graphics backend per game itself" (Mach9).
     public static let managedFeature = "managed-graphics"
 
-    /// Runtime feature meaning "reads compat rules from `WINE_COMPATDB_FILE`" (CompatRules.swift).
+    /// Runtime feature meaning "reads compat rules from `WINE_COMPATDB_FILE`" (Mach9 0.2.0, CompatRules.swift).
     /// Older runtimes (arm64-11.19-1) have no such file support and would ignore it silently.
     public static let compatRulesFeature = "compat-rules"
+
+    /// Runtime feature meaning "selects its built-in graphics lane via `GRAPHICS_BACKEND`" (MetalSharp-Wine).
+    /// Nothing is copied into the prefix and no `WINEDLLOVERRIDES` are needed.
+    public static let graphicsEnvFeature = "graphics-env"
+
+    /// Runtime feature meaning the runtime carries Apple's unmodified D3DMetal inside its own tree.
+    public static let bundledD3DMetalFeature = "bundled-d3dmetal"
 
     public static func backend(for id: GraphicsBackendID) -> any GraphicsBackend {
         all.first { $0.id == id }!

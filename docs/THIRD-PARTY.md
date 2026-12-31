@@ -1,49 +1,51 @@
-# Third-party components in the runtime
+# Third-party components in the runtimes
 
-What the pinned runtime bundle contains and under which licences, as far as could be verified. This is an engineering inventory, **not legal advice**. Its source of truth for the app is [`Sources/TetherKit/Resources/Notices/components.json`](../Sources/TetherKit/Resources/Notices/components.json) with the licence texts beside it; the app's Notices screen and `Contents/Resources/Notices` are generated from that, and a test checks that every entry has its licence text. Each row says how its licence was established; "unverified" means it must be checked before Tether redistributes the bundle.
+What Tether's pinned Wine runtimes contain and under which licences, as far as could be verified. This is an engineering inventory, **not legal advice**. Its source of truth for the app is [`Sources/TetherKit/Resources/Notices/components.json`](../Sources/TetherKit/Resources/Notices/components.json) with the licence texts beside it; the app's Notices screen and `Contents/Resources/Notices` are generated from that, and a test checks that every entry has its licence text.
 
-Runtime `0.3.0` is Mach9 `v0.4.0` (`athei/mach9`, Wine `wine-11.21-54`). Mach9 builds its components from its own forks, pinned by branch in `pins/*-src.ref` of its repository at that tag.
+> [!CAUTION]
+> **Redistribution & commercial-use constraints**
+> - **Download-on-demand (default):** `Tether.app` does **not** bundle MetalSharp-Wine, Apple's `D3DMetal`, `CrossArchitecture`, or `libmetalirconverter.dylib`. When the user clicks **Download & Install Runtime…**, Tether fetches the unmodified signed upstream archive (`MetalSharp-Wine-18.0.1-arm64.zip`) directly from GitHub, verifies its pinned SHA-256, and unpacks it into `~/Library/Application Support/Tether/Runtimes/0.4.0`.
+> - **Non-commercial only / unmodified / in-its-entirety / Apple beta terms:** Apple's Game Porting Toolkit `4.0 beta 4` (`D3DMetal.framework` & `CrossArchitecture.framework`) restricts distribution to **non-commercial purposes** (section 2A(iii)), **Apple-branded hardware only** (section 2C), **framework in its entirety** (section 2C), **unmodified** with Apple signatures intact (section 2D), and with notices retained (section 2A). Apple's Metal Shader Converter `4.0 beta 3` (`libmetalirconverter.dylib`) restricts use to the **sole purpose of shader conversion** (section 2B), **Apple hardware only**, **unmodified**, with notices retained. **If Tether ever becomes commercial/paid (or if Apple changes or revokes beta terms), bundled/auto-fetched Apple binaries must be removed and replaced with user-imported GPTK.**
+> - **AGPL-3.0 boundary:** MetalSharp-Wine's own scripts, build glue, launcher, and Steam bridge are **AGPL-3.0-or-later**. Tether copies **zero** AGPL-3.0 source code into this repository. It only downloads, hash-verifies, unpacks, and spawns the unmodified signed release archive via `posix_spawn`, preserving Tether's LGPL-2.1 host boundary.
 
-## Engine components (built by Mach9)
+## Runtimes in `catalog.json`
 
-| Component | Source | Licence | How established |
-|-----------|--------|---------|-----------------|
-| Mach9 own code (compat rules library, loader glue) | [athei/mach9](https://github.com/athei/mach9) | Zlib | Read the repository's `LICENSE` |
-| Wine (`arm64-patched`) | [athei/wine](https://github.com/athei/wine) | LGPL-2.1-or-later (Wine's standard licence) | `COPYING.LIB` exists in the upstream mirror `wine-mirror/wine`; the fork's own copy was not checked |
-| FEX (`macos-patched`) | [athei/FEX](https://github.com/athei/FEX) | MIT | Detected by GitHub on the fork |
-| DXMT (`macos-patched`) | [athei/dxmt](https://github.com/athei/dxmt) | LGPL-2.1-or-later | Read `LICENSE` of the upstream `3Shain/dxmt`; the fork's copy was not checked |
-| vkd3d-proton (`macos-patched`) | [athei/vkd3d-proton](https://github.com/athei/vkd3d-proton) | LGPL-2.1 | Detected by GitHub on the fork |
-| Mesa, including KosmicKrisp, `libgallium` and EGL/Zink (`macos-patched`) | [athei/mesa](https://github.com/athei/mesa) | MIT for the core; individual files can carry other licences | The fork ships Mesa's `licenses/` folder and `docs/license.rst` ("licensed according to the terms of the MIT license"); GitHub's detector found none, which is why this row used to be unverified |
+- **Runtime `0.4.0` (default on macOS 27+):** MetalSharp-Wine `v18.0.1` (`MetalSharp-Wine-18.0.1-arm64.zip`, `TeamIdentifier=TQK8H7V7RP`, Notarized Developer ID, SHA-256 `debcdafb7d8a2085d58361025a7e893eec62556f6784e4f39ba5ebb3fee9b4a8`).
+- **Runtime `0.3.0` (rollback / macOS 26.4–26.x):** Mach9 `v0.4.0` (`athei/mach9`, Wine `wine-11.21-54`, `TeamIdentifier=WLKUUJD25W`, Notarized Developer ID).
 
-## Libraries in `lib/external`
+## MetalSharp-Wine `v18.0.1` engine components
 
-| Library | Licence | How established |
-|---------|---------|-----------------|
-| FFmpeg: `libavcodec`, `libavformat`, `libavutil`, `libavfilter`, `libswresample` | LGPL version 2.1 or later | Read from the shipped dylibs (each reports `license: LGPL version 2.1 or later`); Mach9's `build-gstreamer.sh` also states GPL code is disabled |
-| GStreamer (`libgst*`, 1.28.x), glib, gobject, gio, gmodule | LGPL-2.1-or-later | Read `COPYING` in the upstream GStreamer and GLib repositories (LGPL 2.1) |
-| libffi, libbrotli | MIT | Read `LICENSE` in the upstream repositories |
-| libintl (gettext runtime) | **unverified** (LGPL-2.1-or-later expected) | Not established |
-| Vulkan loader (`libvulkan`) | Apache-2.0 | Read `LICENSE.txt` in KhronosGroup/Vulkan-Loader |
-| FreeType | FTL (or GPL-2.0-or-later; Tether relies on the FTL) | Read `docs/FTL.TXT` upstream; matches Homebrew's metadata |
-| gnutls | LGPL-2.1-or-later (the formula also lists GPL-3.0-only, presumably for its command-line tools, not the library) | Read `COPYING.LESSERv2` upstream; Homebrew formula metadata |
-| nettle / hogweed | GPL-2.0-or-later OR LGPL-3.0-or-later | Read `COPYING.LESSERv3` upstream; Homebrew formula metadata |
-| GMP | LGPL-3.0-or-later OR GPL-2.0-or-later | Homebrew formula metadata |
-| libidn2 | multi-licence (GPL-2.0-or-later OR LGPL-3.0-or-later, plus Unicode terms and others) | Homebrew formula metadata |
-| p11-kit | BSD-3-Clause | Read `COPYING` upstream |
-| libtasn1 | LGPL-2.1-or-later | Homebrew formula metadata |
-| libunistring | GPL-2.0-or-later OR LGPL-3.0-or-later | Homebrew formula metadata |
-| libpng | libpng-2.0 | Read `LICENSE.md` upstream |
-| SDL2 (via sdl2-compat) and SDL3 | Zlib | Read `LICENSE.txt` upstream |
+| Component | Source | Licence | Notes |
+|-----------|--------|---------|-------|
+| MetalSharp-Wine glue/scripts/launcher | [metalsharp/MetalSharp-Wine](https://github.com/metalsharp/MetalSharp-Wine/releases/tag/v18.0.1) | AGPL-3.0-or-later | Separate unmodified archive; zero source copied into Tether |
+| Wine (`12.0-rc1` / `wine-11.22-537-g64208c074e5`) | [source/wine](https://github.com/metalsharp/MetalSharp-Wine/tree/source/wine) | LGPL-2.1-or-later | Includes WineForge fixes and msync (USync 6) |
+| FEX (`2610`) | [source/fex](https://github.com/metalsharp/MetalSharp-Wine/tree/source/fex) | MIT | Linked helpers retain their own permissive licences in `share/licenses/fex` |
+| Mullion (`metalsharp-2.1-main`, DXMT fork) | [aaf2tbz/mullion](https://github.com/aaf2tbz/mullion) | LGPL-2.1-or-later | D3D9–12 → Metal |
+| DXVK (`3.2.1` with d7vk) | [metalsharp/MetalVulkan](https://github.com/metalsharp/MetalVulkan) | Zlib | `dxbc-spirv` (MIT) beside it |
+| vkd3d-proton (`MetalVulkan 14.1`) | [metalsharp/MetalVulkan](https://github.com/metalsharp/MetalVulkan) | LGPL-2.1-or-later | D3D12 → Vulkan |
+| MoltenVK (`1.4.3`) | [metalsharp/MetalVulkan](https://github.com/metalsharp/MetalVulkan) | Apache-2.0 | Vulkan 1.4 → Metal |
+| WineMetalGL (`4.10.0`) | [metalsharp/WineMetalGL](https://github.com/metalsharp/WineMetalGL) | LGPL-3.0-only | OpenGL 1.0–4.6 → Metal |
+| MetalCL (`1.4.0`) | [metalsharp/MetalCL](https://github.com/metalsharp/MetalCL) | LGPL-3.0-or-later | OpenCL 3.1 → Metal |
+| `libmetalsharp-cache.dylib`, `cabextract`, `OpenComposite`, `lib/linuxhost` | [v18.0.1](https://github.com/metalsharp/MetalSharp-Wine/tree/v18.0.1) | GPL-3.0 / mixed | Present inside downloaded archive; `linuxhost` is unused by Tether |
 
-Caveats for the Homebrew rows: Mach9 builds against whatever Homebrew has at build time (`pins/brew-formulae` lists names, not versions), so the versions shipped may differ from the stable versions on a given Mac today. Licences were taken from Homebrew's metadata, not from the library sources. For the dual-licensed libraries (nettle, GMP, libunistring, libidn2) Tether would rely on the LGPL option.
+## Proprietary components (inside downloaded MetalSharp-Wine `v18.0.1` only)
 
-## Status after M6
-- Licence texts for every component are shipped with the app and shown in Notices, with a link to the source (the pinned Mach9 release for the runtime build).
-- Still unverified, because the licence rests on package metadata and the standard text was not checked against the shipped source: **GMP, libidn2, libintl, libtasn1, libunistring** (all expected to be LGPL; the app marks them with a question mark).
-- Still open: exact library versions read from the shipped dylibs (the catalog lists versions only where they are known), and a written source offer if counsel advises one.
+| Component | Owner | Terms |
+|-----------|-------|-------|
+| `D3DMetal.framework` & `CrossArchitecture.framework` (`4.0b4`) | Apple | GPTK 4.0 beta 4 license (`Apple-GPTK-4.0b4.txt`): non-commercial only, Apple hardware only, unmodified, framework in its entirety |
+| `libmetalirconverter.dylib` (`4.0b3`) | Apple | Metal Shader Converter SLA (`Apple-Metal-Shader-Converter.txt`): shader conversion only, Apple hardware only, unmodified |
+| DXC, `d3dcompiler_47.dll`, VC++ 2015–2022, Core Fonts, Edge WebView2 | Microsoft | Microsoft redistribution terms (`Notice-Microsoft.txt`) |
+| `SteamSetup.exe`, `lsteamclient` / `libsteam_api.dylib` | Valve | Steam Subscriber Agreement & Steamworks SDK license (`Notice-Valve.txt`, `Valve-Steamworks-SDK.txt`) |
+| FMOD Engine & Studio | Firelight Technologies | FMOD license (`Notice-FMOD.txt`) |
 
-## What redistribution will need (to be confirmed)
-- Include the licence text and copyright notices for each component in the app (a notices screen), and link to the corresponding source: the pinned Mach9 forks above and the upstream projects for the libraries.
-- Keep the LGPL libraries as separately replaceable dynamic libraries, as the bundle ships them today.
-- Resolve every "unverified" row above, and record the exact library versions from the dylibs rather than from Homebrew's current formulae.
-- Mach9's `licenses/` directory holds only an icon-font licence belonging to its own launcher app, which Tether does not ship.
+## Mach9 `0.2.0` rollback engine components
+
+| Component | Source | Licence |
+|-----------|--------|---------|
+| Mach9 own code | [athei/mach9](https://github.com/athei/mach9) | Zlib |
+| Wine (`11.20-33-g10f3ccc905`) | [athei/wine](https://github.com/athei/wine) | LGPL-2.1-or-later |
+| FEX, DXMT, vkd3d-proton, Mesa/KosmicKrisp | `athei/{FEX,dxmt,vkd3d-proton,mesa}` | MIT / LGPL-2.1-or-later |
+
+## Libraries (shared dylibs)
+
+The downloaded `MetalSharp-Wine-18.0.1-arm64.zip` ships full upstream license texts for 55+ components inside `share/licenses/` (including `share/licenses/README.md`). Rows marked unverified in `components.json` (`GMP`, `libidn2`, `libintl`, `libtasn1`, `libunistring`) still rest on metadata and are marked with `?` in the Notices screen.

@@ -39,6 +39,8 @@ final class AppModel {
     /// Policy and backend notes from each bottle's latest launch.
     var notices: [String: [String]] = [:]
     var isInstallingRuntime = false
+    var installingRuntimeVersion: String?
+    var runtimeInstallProgress: RuntimeInstallProgress?
     var alert: AlertInfo?
     var settings: AppSettings
     /// Installed Steam games per bottle name; nil until the first read.
@@ -286,7 +288,9 @@ final class AppModel {
     }
 
     var hasRuntime: Bool { !runtimes.isEmpty }
-    var runtimeSource: RuntimeSource? { catalog.source(version: nil) }
+    var runtimeSource: RuntimeSource? {
+        catalog.bestSource(for: ProcessInfo.processInfo.operatingSystemVersion)
+    }
 
     func bottle(_ id: Bottle.ID?) -> Bottle? { bottles.first { $0.id == id } }
     func isRunning(_ bottle: Bottle) -> Bool { runningBottles.contains(bottle.name) }
@@ -306,21 +310,31 @@ final class AppModel {
             .sorted { $0.version.compare($1.version, options: .numeric) == .orderedDescending }
     }
 
-    /// Installs a catalog runtime (the newest by default). Older ones are how a bottle goes back
+    /// Installs a catalog runtime (the newest compatible by default). Older ones are how a bottle goes back
     /// to a runtime it worked with.
     func installRuntime(_ source: RuntimeSource? = nil) {
         guard let source = source ?? runtimeSource, !isInstallingRuntime else { return }
         isInstallingRuntime = true
-        Task {
-            defer { isInstallingRuntime = false }
+        installingRuntimeVersion = source.version
+        runtimeInstallProgress = .downloading(bytesReceived: 0, totalBytes: source.size)
+        let paths = self.paths
+        Task { [weak self] in
+            defer {
+                self?.isInstallingRuntime = false
+                self?.installingRuntimeVersion = nil
+                self?.runtimeInstallProgress = nil
+            }
             do {
-                try await RuntimeInstaller(paths: paths).install(source)
+                let installer = RuntimeInstaller.withLiveProgress(paths: paths)
+                try await installer.install(source) { [weak self] progress in
+                    Task { @MainActor in self?.runtimeInstallProgress = progress }
+                }
             } catch RuntimeInstallError.alreadyInstalled {
                 // Nothing to do; the refresh below shows it.
             } catch {
-                fail("Couldn't install the runtime", error)
+                self?.fail("Couldn't install the runtime", error)
             }
-            refreshSystem()
+            self?.refreshSystem()
         }
     }
 

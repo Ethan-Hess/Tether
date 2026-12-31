@@ -44,7 +44,8 @@
       "sha256": "8083f8e84c012d707a623060c0fc11fbea9ae810dcfe3b0252a0bd14410cad48",
       "size": 129039440,
       "stripComponents": 1,
-      "minimumMacOS": "26.4"
+      "minimumMacOS": "26.4",
+      "upstreamTeamIdentifier": "WLKUUJD25W"
     },
     {
       "version": "0.3.0",
@@ -68,7 +69,78 @@
       "sha256": "3b81aac9b93d5652872673b400769ec525f3bc2f1f7e2ec82c9f851d0a0db05d",
       "size": 131698496,
       "stripComponents": 1,
-      "minimumMacOS": "26.4"
+      "minimumMacOS": "26.4",
+      "upstreamTeamIdentifier": "WLKUUJD25W"
+    },
+    {
+      "version": "0.4.0",
+      "wineVersion": "12.0-rc1",
+      "features": [
+        "msync",
+        "fex",
+        "arm64ec",
+        "graphics-env",
+        "notarized-loader",
+        "bundled-d3dmetal"
+      ],
+      "components": [
+        {
+          "name": "wine",
+          "version": "12.0-rc1 (wine-11.22-537-g64208c074e5)",
+          "source": "https://github.com/metalsharp/MetalSharp-Wine/releases/tag/v18.0.1"
+        },
+        {
+          "name": "fex",
+          "version": "2610",
+          "source": "https://github.com/metalsharp/MetalSharp-Wine/tree/source/fex"
+        },
+        {
+          "name": "mullion",
+          "version": "metalsharp-2.1-main",
+          "source": "https://github.com/aaf2tbz/mullion"
+        },
+        {
+          "name": "dxvk",
+          "version": "3.2.1 (with d7vk)",
+          "source": "https://github.com/metalsharp/MetalVulkan"
+        },
+        {
+          "name": "vkd3d-proton",
+          "version": "MetalVulkan 14.1",
+          "source": "https://github.com/metalsharp/MetalVulkan"
+        },
+        {
+          "name": "moltenvk",
+          "version": "1.4.3",
+          "source": "https://github.com/metalsharp/MetalVulkan"
+        },
+        {
+          "name": "winemetalgl",
+          "version": "4.10.0",
+          "source": "https://github.com/metalsharp/WineMetalGL"
+        },
+        {
+          "name": "metalcl",
+          "version": "1.4.0",
+          "source": "https://github.com/metalsharp/MetalCL"
+        },
+        {
+          "name": "d3dmetal",
+          "version": "4.0b4 (Apple GPTK, non-commercial only)",
+          "source": "https://developer.apple.com/games/game-porting-toolkit/"
+        },
+        {
+          "name": "metal-shaderconverter",
+          "version": "4.0b3 (Apple, shader conversion only)",
+          "source": "https://developer.apple.com/metal/shader-converter/"
+        }
+      ],
+      "url": "https://github.com/metalsharp/MetalSharp-Wine/releases/download/v18.0.1/MetalSharp-Wine-18.0.1-arm64.zip",
+      "sha256": "debcdafb7d8a2085d58361025a7e893eec62556f6784e4f39ba5ebb3fee9b4a8",
+      "size": 1631304421,
+      "stripComponents": 2,
+      "minimumMacOS": "27.0",
+      "upstreamTeamIdentifier": "TQK8H7V7RP"
     }
   ]
 }

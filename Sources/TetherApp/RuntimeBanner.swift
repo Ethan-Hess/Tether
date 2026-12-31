@@ -23,14 +23,19 @@ struct RuntimeBanner: View {
 
     private var detail: String {
         let canRun = model.system.items.first { $0.name.hasPrefix("macOS ≥ 26.4") }?.ok ?? true
-        return canRun
-            ? "Games need one. Tether downloads a pinned build and verifies it first."
-            : "This Mac is older than macOS 26.4, which the current runtime needs. You can still set up bottles."
+        if !canRun {
+            return "This Mac is older than macOS 26.4, which the wrapped runtimes need. You can still set up bottles."
+        }
+        if let s = model.runtimeSource {
+            let size = ByteCountFormatter.string(fromByteCount: s.size, countStyle: .file)
+            return "Games need a runtime. Download \(s.version) (Wine \(s.wineVersion), \(size)) directly from upstream and verify its SHA-256."
+        }
+        return "Games need one. Tether downloads a pinned build and verifies it first."
     }
 }
 
-/// One-click runtime install with a confirmation that names the download. Used by the sidebar
-/// banner and the bottle page.
+/// One-click runtime install with live progress and a confirmation naming the download.
+/// Used by the sidebar banner and the bottle page.
 struct InstallRuntimeButton: View {
     @Environment(AppModel.self) private var model
     @State private var confirming = false
@@ -38,9 +43,9 @@ struct InstallRuntimeButton: View {
     var body: some View {
         Group {
             if model.isInstallingRuntime {
-                HStack { ProgressView().controlSize(.small); Text("Downloading and verifying…") }
+                RuntimeProgressLabel(progress: model.runtimeInstallProgress)
             } else {
-                Button("Install Wine Runtime…") { confirming = true }
+                Button("Download & Install Runtime…") { confirming = true }
                     .disabled(model.runtimeSource == nil)
             }
         }
@@ -49,7 +54,49 @@ struct InstallRuntimeButton: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             if let s = model.runtimeSource {
-                Text("Downloads about \(s.size / 1_000_000) MB from \(s.url.host ?? "?"). The file is checked against a pinned SHA-256 before anything is unpacked.")
+                Text(Self.confirmMessage(for: s))
+            }
+        }
+    }
+
+    static func confirmMessage(for s: RuntimeSource) -> String {
+        let size = ByteCountFormatter.string(fromByteCount: s.size, countStyle: .file)
+        var msg = "Downloads \(size) directly from \(s.url.host ?? "?") and verifies the pinned SHA-256 before unpacking."
+        if s.features.contains(GraphicsBackends.bundledD3DMetalFeature) {
+            msg += " Unpacks to ~3.6 GB. Includes Apple's Game Porting Toolkit 4.0 beta 4 (D3DMetal) for non-commercial use on Apple Silicon Macs."
+        }
+        return msg
+    }
+}
+
+struct RuntimeProgressLabel: View {
+    let progress: RuntimeInstallProgress?
+
+    var body: some View {
+        switch progress {
+        case .downloading(let received, let total) where total > 0:
+            let fraction = min(max(Double(received) / Double(total), 0), 1)
+            let got = ByteCountFormatter.string(fromByteCount: received, countStyle: .file)
+            let all = ByteCountFormatter.string(fromByteCount: total, countStyle: .file)
+            VStack(alignment: .leading, spacing: 4) {
+                ProgressView(value: fraction)
+                Text("Downloading… \(Int(fraction * 100))% (\(got) / \(all))")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        case .verifying:
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.small)
+                Text("Verifying SHA-256…").font(.callout)
+            }
+        case .extracting:
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.small)
+                Text("Unpacking runtime…").font(.callout)
+            }
+        default:
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.small)
+                Text("Downloading…").font(.callout)
             }
         }
     }

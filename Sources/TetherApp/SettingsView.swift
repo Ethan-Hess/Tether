@@ -95,7 +95,7 @@ struct SettingsView: View {
             Button("Cancel", role: .cancel) { installing = nil }
         } message: {
             if let s = installing {
-                Text("Downloads about \(s.size / 1_000_000) MB from \(s.url.host ?? "?"). The file is checked against a pinned SHA-256 before anything is unpacked.")
+                Text(InstallRuntimeButton.confirmMessage(for: s))
             }
         }
     }
@@ -110,13 +110,17 @@ struct SettingsView: View {
                 }
             }
             ForEach(model.installableRuntimes, id: \.version) { s in
+                let compatible = s.minimumMacOS.map { RuntimeInstaller.os(ProcessInfo.processInfo.operatingSystemVersion, isAtLeast: $0) } ?? true
                 LabeledContent("Runtime \(s.version)") {
-                    HStack {
-                        Text("Wine \(s.wineVersion) · \(ByteCountFormatter.string(fromByteCount: s.size, countStyle: .file))").foregroundStyle(.secondary)
-                        if model.isInstallingRuntime {
-                            ProgressView().controlSize(.small)
-                        } else {
-                            Button("Install…") { installing = s }
+                    if model.isInstallingRuntime && model.installingRuntimeVersion == s.version {
+                        RuntimeProgressLabel(progress: model.runtimeInstallProgress)
+                            .frame(maxWidth: 260)
+                    } else {
+                        HStack {
+                            Text("Wine \(s.wineVersion) · \(ByteCountFormatter.string(fromByteCount: s.size, countStyle: .file))\(compatible ? "" : " · needs macOS \(s.minimumMacOS ?? "")+")")
+                                .foregroundStyle(.secondary)
+                            Button("Download…") { installing = s }
+                                .disabled(model.isInstallingRuntime || !compatible)
                         }
                     }
                 }

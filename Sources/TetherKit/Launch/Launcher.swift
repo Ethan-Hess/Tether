@@ -144,7 +144,9 @@ public struct Launcher: Sendable {
         if !isPrefixInitialized(plan.bottle) {
             try initializePrefix(plan.bottle, runtime: plan.runtime, environment: plan.environment)
         }
-        try installer.install(backend: plan.environment.backend, runtime: plan.runtime, bottle: plan.bottle)
+        if !plan.runtime.supports(feature: GraphicsBackends.graphicsEnvFeature) {
+            try installer.install(backend: plan.environment.backend, runtime: plan.runtime, bottle: plan.bottle)
+        }
 
         let process = makeProcess(
             executable: plan.executableURL,
@@ -195,6 +197,7 @@ public struct Launcher: Sendable {
         p.arguments = arguments
         p.environment = environment
         p.currentDirectoryURL = workingDirectory
+        p.qualityOfService = .userInteractive
         if let log, let handle = try? FileHandle.forWritingAtEnd(creatingIfNeeded: log) {
             p.standardOutput = handle
             p.standardError = handle

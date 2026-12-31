@@ -17,9 +17,17 @@ public struct RuntimeSource: Codable, Hashable, Sendable {
     public var stripComponents: Int
     /// Minimum macOS ("26.4") needed to run this runtime, if any.
     public var minimumMacOS: String?
+    /// Expected Apple Developer TeamIdentifier of the upstream `wine.app` loader, if pinned.
+    public var upstreamTeamIdentifier: String?
 
     public var manifest: RuntimeManifest {
-        RuntimeManifest(version: version, wineVersion: wineVersion, features: features, components: components)
+        RuntimeManifest(
+            version: version,
+            wineVersion: wineVersion,
+            features: features,
+            components: components,
+            upstreamTeamIdentifier: upstreamTeamIdentifier
+        )
     }
 }
 
@@ -46,5 +54,15 @@ public struct RuntimeCatalog: Codable, Sendable {
     public func source(version: String?) -> RuntimeSource? {
         if let version { return runtimes.first { $0.version == version } }
         return runtimes.max { $0.version.compare($1.version, options: .numeric) == .orderedAscending }
+    }
+
+    /// The newest runtime supported on `osVersion`, falling back to `source(version: nil)` if none match.
+    public func bestSource(for osVersion: OperatingSystemVersion) -> RuntimeSource? {
+        let compatible = runtimes.filter { source in
+            guard let minimum = source.minimumMacOS else { return true }
+            return RuntimeInstaller.os(osVersion, isAtLeast: minimum)
+        }
+        return compatible.max { $0.version.compare($1.version, options: .numeric) == .orderedAscending }
+            ?? source(version: nil)
     }
 }
