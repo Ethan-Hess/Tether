@@ -137,7 +137,7 @@ jobs:
           brew install --cask ethan-hess/tether/tether
           test -d /Applications/Tether.app
           codesign --verify --strict /Applications/Tether.app
-          test -d /Applications/Tether.app/Contents/Resources/EmbeddedRuntimes
+          test -s /Applications/Tether.app/Contents/Resources/Runtimes/catalog.json
           brew uninstall --cask ethan-hess/tether/tether
           test ! -e /Applications/Tether.app
 
