@@ -29,7 +29,7 @@ check "rpath finds Contents/Frameworks" "otool -l '$APP/Contents/MacOS/Tether' |
 echo "Info.plist"
 check "bundle id dev.tether.Tether" "[[ \$(pl CFBundleIdentifier) == dev.tether.Tether ]]"
 check "version is $EXPECT_VERSION (or overridden)" "[[ -n \$(pl CFBundleShortVersionString) ]]"
-check "build number is numeric" "[[ \$(pl CFBundleVersion) =~ ^[0-9]+\$ ]]"
+check "build number is a positive integer" "[[ \$(pl CFBundleVersion) =~ ^[1-9][0-9]*\$ ]]"
 check "minimum macOS 26" "[[ \$(pl LSMinimumSystemVersion) == 26.0 ]]"
 # Wine is launched by Tether, so TCC blames Tether (the responsible process) and kills wine with
 # SIGKILL if a game touches the mic or camera and Tether's own plist has no usage description.

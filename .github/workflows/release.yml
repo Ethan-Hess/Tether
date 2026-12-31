@@ -20,7 +20,7 @@ jobs:
   build:
     name: build
     runs-on: macos-26
-    timeout-minutes: 90
+    timeout-minutes: 30
     permissions:
       contents: read
       id-token: write      # for the provenance attestation
@@ -29,8 +29,6 @@ jobs:
       version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0 # the build number is the commit count
 
       - name: Check the version
         id: version
@@ -60,7 +58,7 @@ jobs:
         timeout-minutes: 10
         run: ./scripts/test.sh
 
-      - name: Build Tether.app with the runtime embedded
+      - name: Build Tether.app (download-on-demand runtime)
         run: ./scripts/package-app.sh
 
       - name: Verify the app
@@ -118,6 +116,16 @@ jobs:
             echo "no previous release"
           fi
 
+      - name: Toolchain
+        id: tc
+        run: echo "xcode=$(xcodebuild -version | tr -s ' \n' '--')" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v6
+        with:
+          path: .build
+          key: spm-release-${{ steps.tc.outputs.xcode }}-${{ hashFiles('Package.swift', 'Package.resolved') }}
+          restore-keys: spm-release-${{ steps.tc.outputs.xcode }}-
+
       - name: Fetch Sparkle's tools
         run: swift package resolve
 
@@ -138,4 +146,9 @@ jobs:
           else
             gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Tether $VERSION" "${notes[@]}" "${assets[@]}"
           fi
-          echo "Draft ready: review it, then publish." >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "Draft ready for **$GITHUB_REF_NAME**: review it, then publish."
+            echo
+            echo "- Release page: https://github.com/$GITHUB_REPOSITORY/releases/tag/$GITHUB_REF_NAME"
+            echo "- Publish via CLI: \`gh release edit $GITHUB_REF_NAME --draft=false\`"
+          } >> "$GITHUB_STEP_SUMMARY"

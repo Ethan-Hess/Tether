@@ -37,7 +37,21 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-BUILD="${BUILD:-$(git rev-list --count HEAD 2>/dev/null || echo 1)}"
+version_to_build() {
+  local v="$1"
+  if [[ ! "$v" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+    echo "version '$v' must look like X.Y.Z" >&2
+    return 1
+  fi
+  local major="${BASH_REMATCH[1]}" minor="${BASH_REMATCH[2]}" patch="${BASH_REMATCH[3]}"
+  if (( 10#$minor >= 100 || 10#$patch >= 100 )); then
+    echo "minor/patch in '$v' must be < 100 for build number encoding" >&2
+    return 1
+  fi
+  echo $(( 10#$major * 10000 + 10#$minor * 100 + 10#$patch ))
+}
+
+BUILD="${BUILD:-$(version_to_build "$VERSION")}"
 FEED_URL="${TETHER_FEED_URL:-https://github.com/Ethan-Hess/Tether/releases/latest/download/appcast.xml}"
 IDENTITY="${SIGN_IDENTITY:--}"
 APP="$OUT/Tether.app"
