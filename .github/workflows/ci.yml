@@ -89,6 +89,12 @@ jobs:
 
   cask:
     name: cask
+    needs: lint
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      startsWith(github.head_ref, 'cask/') ||
+      startsWith(github.ref_name, 'cask/') ||
+      needs.lint.outputs.cask_changed == 'true'
     runs-on: macos-26
     timeout-minutes: 30
     env:
@@ -116,14 +122,28 @@ jobs:
           brew audit --cask --strict ci/tether-check/tether
 
       # This repository is the tap: once a release has committed Casks/tether.rb, check it for real.
+      # Only run --online (livecheck + DMG download) on cask branches, manual runs, or when
+      # Casks/tether.rb itself changed; otherwise stale cask versions break unrelated PRs.
       - name: Check the published cask
         if: hashFiles('Casks/tether.rb') != ''
+        env:
+          ONLINE: >-
+            ${{
+              github.event_name == 'workflow_dispatch' ||
+              startsWith(github.head_ref, 'cask/') ||
+              startsWith(github.ref_name, 'cask/') ||
+              needs.lint.outputs.cask_rb_changed == 'true'
+            }}
         run: |
           brew tap ethan-hess/tether "$GITHUB_WORKSPACE"
           # Only the cask: naming the tap would also run shfmt over every script in this repository.
           brew style --cask ethan-hess/tether/tether
           brew trust --cask ethan-hess/tether/tether
-          brew audit --cask --online --strict ethan-hess/tether/tether
+          if [[ "$ONLINE" == "true" ]]; then
+            brew audit --cask --online --strict ethan-hess/tether/tether
+          else
+            brew audit --cask --strict ethan-hess/tether/tether
+          fi
 
       # Heavier: downloads the DMG (~200 MB) and installs it the way the README tells users to (the
       # fully qualified name, which Homebrew 6+ takes as trusting that one cask). macOS quarantines
@@ -143,8 +163,38 @@ jobs:
     name: lint
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      cask_changed: ${{ steps.changes.outputs.cask_changed }}
+      cask_rb_changed: ${{ steps.changes.outputs.cask_rb_changed }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Detect cask-related changes
+        id: changes
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          cask_changed=false
+          cask_rb_changed=false
+          files=""
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            files="$(git diff --name-only "$PR_BASE...HEAD" 2>/dev/null || true)"
+          elif [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+            if [[ -n "$PUSH_BEFORE" && "$PUSH_BEFORE" != "0000000000000000000000000000000000000000" ]]; then
+              files="$(git diff --name-only "$PUSH_BEFORE...HEAD" 2>/dev/null || true)"
+            fi
+          fi
+          if grep -qxE 'Casks/tether\.rb|scripts/render-cask\.sh|\.github/workflows/ci\.yml' <<< "$files"; then
+            cask_changed=true
+          fi
+          if grep -qx 'Casks/tether\.rb' <<< "$files"; then
+            cask_rb_changed=true
+          fi
+          echo "cask_changed=$cask_changed" >> "$GITHUB_OUTPUT"
+          echo "cask_rb_changed=$cask_rb_changed" >> "$GITHUB_OUTPUT"
 
       - name: Shell scripts
         run: |
