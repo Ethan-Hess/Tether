@@ -12,7 +12,7 @@ A release is a DMG plus a Sparkle appcast on a GitHub release. The app checks th
 4. Review the draft: download the DMG, check it opens and runs (Open Anyway applies to ad-hoc builds), look at the notes.
 5. **Publish** the release. That switches the update feed and triggers `homebrew.yml`, which opens a pull request adding the new `Casks/tether.rb` (version and the DMG's SHA-256) and starts CI on its branch by hand. **Merge that pull request** once its checks pass: until you do, `brew install` still gets the previous version.
 
-Until you publish, nothing changes for users. A full run takes roughly 15 to 30 minutes on GitHub's runners, mostly DMG compression.
+Until you publish, nothing changes for users. With the download-on-demand runtime, a full run takes only a few minutes on GitHub's runners.
 
 ### Dry run
 
@@ -64,7 +64,7 @@ To sign and notarize once you have a *Developer ID Application* certificate (the
 
 ## Releasing from your own Mac
 
-`scripts/release.sh 0.2.0` does the same build, DMG and appcast locally (key from your keychain), and prints the `gh release create` command instead of publishing. The pieces are separate scripts, used by both paths: `package-app.sh`, `verify-app.sh`, `make-dmg.sh`, `make-appcast.sh`.
+`scripts/release.sh 0.2.0` does the same build, DMG and appcast locally (key from your keychain), and prints the `gh release create` command instead of publishing. The pieces are separate scripts, used by both paths: `package-app.sh`, `verify-app.sh`, `make-dmg.sh`, `make-appcast.sh`. `make-appcast.sh` preserves previous releases' enclosure URLs and fails if the new release's `sparkle:version` isn't strictly higher than every earlier entry.
 
 ## Rolling back a bad release
 

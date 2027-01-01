@@ -32,7 +32,7 @@ What the app script does, and why:
 - It signs ad-hoc by default. The outer app is signed **without `--deep`** and `wine.app` is never re-signed: it carries its own provisioning profile and the cross-architecture entitlement ([distribution spike](spikes/distribution.md)).
 - `SIGN_IDENTITY="Developer ID Application: …"` signs with a real identity and the hardened runtime, and signs the runtime's other Mach-O files too (not `wine.app`), as notarization needs. That path is wired but has not been run: no Developer ID certificate exists yet.
 - `Tether --self-check` (used by `verify-app.sh`) prints where the app found its resources and runtime, so a copy that quietly falls back to a build folder is caught.
-- The version comes from the `VERSION` file; the build number is the commit count.
+- The version comes from the `VERSION` file; the build number (`CFBundleVersion`) is derived from it as `MAJOR * 10000 + MINOR * 100 + PATCH` (e.g., `0.2.0` → `200`).
 
 CI runs the same scripts on GitHub's runners (`.github/workflows/ci.yml`: tests on macOS 15 and 26, a `--no-runtime` bundle build checked by `verify-app.sh`, lint). Releasing (tag, draft, publish, Homebrew) is in [RELEASING.md](RELEASING.md); removing Tether is in [UNINSTALL.md](UNINSTALL.md).
 
