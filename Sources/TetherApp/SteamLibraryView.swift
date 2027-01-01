@@ -26,6 +26,7 @@ struct SteamLibraryView: View {
                         systemImage: "gamecontroller",
                         description: Text("Launch Steam from Overview, log in and install a game. It will show up here.")
                     )
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     ScrollView {
                         LazyVGrid(columns: columns, spacing: 16) {
@@ -35,7 +36,7 @@ struct SteamLibraryView: View {
                     }
                 }
             } else {
-                ProgressView().frame(maxHeight: .infinity)
+                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         // Re-read when this bottle starts or stops (an install or update just finished, say).

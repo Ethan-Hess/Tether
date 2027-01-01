@@ -143,6 +143,11 @@ public struct Launcher: Sendable {
         try writeCompatRules(plan)
         if !isPrefixInitialized(plan.bottle) {
             try initializePrefix(plan.bottle, runtime: plan.runtime, environment: plan.environment)
+        } else {
+            let synced = try PrefixCompatibility.syncWow64Emulators(for: plan.bottle, runtime: plan.runtime)
+            if !synced.isEmpty {
+                TetherLog.launch.info("Synced Wow64 emulators (\(synced.joined(separator: ", "), privacy: .public)) for \(plan.bottle.name, privacy: .public) on runtime \(plan.runtime.version, privacy: .public)")
+            }
         }
         if !plan.runtime.supports(feature: GraphicsBackends.graphicsEnvFeature) {
             try installer.install(backend: plan.environment.backend, runtime: plan.runtime, bottle: plan.bottle)

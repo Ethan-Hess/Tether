@@ -36,6 +36,7 @@ struct BottleDetailView: View {
             case .logs: LogViewerView(bottle: bottle)
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .navigationTitle(bottle.name)
         .onAppear { debugLogging = model.settings.debugLoggingByDefault }
         .onChange(of: tabs) { _, available in

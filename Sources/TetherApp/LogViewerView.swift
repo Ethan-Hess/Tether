@@ -42,6 +42,7 @@ struct LogViewerView: View {
                     systemImage: "doc.text",
                     description: Text("Turn on \"Log Wine output\" in Overview and run something. Each launch shows up here.")
                 )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollViewReader { proxy in
                     ScrollView {

@@ -110,6 +110,11 @@ struct BottleOverviewView: View {
             }
             if missing, let pinned { Text("\(pinned) · not installed").tag(Optional(pinned)) }
         }
+        .disabled(running)
+        if running {
+            Text("Stop the bottle to switch runtimes.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
         if missing, let pinned {
             let source = model.catalog.source(version: pinned)
             let compatible = source?.minimumMacOS.map {
