@@ -138,7 +138,7 @@
       "url": "https://github.com/metalsharp/MetalSharp-Wine/releases/download/v18.0.1/MetalSharp-Wine-18.0.1-arm64.zip",
       "sha256": "debcdafb7d8a2085d58361025a7e893eec62556f6784e4f39ba5ebb3fee9b4a8",
       "size": 1631304421,
-      "stripComponents": 2,
+      "stripComponents": 0,
       "minimumMacOS": "27.0",
       "upstreamTeamIdentifier": "TQK8H7V7RP"
     }

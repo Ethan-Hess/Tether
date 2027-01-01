@@ -63,7 +63,7 @@ public struct LaunchEnvironment: Sendable {
         let usesGraphicsEnv = runtime.supports(feature: GraphicsBackends.graphicsEnvFeature)
 
         // Core
-        env["PATH"] = [runtime.root.appendingPathComponent("bin").path, "/usr/bin", "/bin", "/usr/sbin", "/sbin"]
+        env["PATH"] = [runtime.binDirectory.path, "/usr/bin", "/bin", "/usr/sbin", "/sbin"]
             .joined(separator: ":")
         env["WINEPREFIX"] = bottle.prefixURL.path
         env["WINEDEBUG"] = options.debug ? "fixme-all,err+all" : "-all"

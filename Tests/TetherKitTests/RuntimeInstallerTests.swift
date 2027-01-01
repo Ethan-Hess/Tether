@@ -165,6 +165,7 @@ import Testing
         let appRoot = work.appendingPathComponent("zip-root/Test.app/Contents")
         let macOS = appRoot.appendingPathComponent("MacOS")
         try fm.createDirectory(at: macOS, withIntermediateDirectories: true)
+        try "<plist/>".write(to: appRoot.appendingPathComponent("Info.plist"), atomically: true, encoding: .utf8)
         let wine = macOS.appendingPathComponent("wine")
         try "#!/bin/sh\n".write(to: wine, atomically: true, encoding: .utf8)
         try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: wine.path)
@@ -182,12 +183,20 @@ import Testing
             version: "8.8.8", wineVersion: "12.0", features: ["msync", "graphics-env"],
             components: [.init(name: "wine", version: "12.0", source: nil)],
             url: URL(string: "https://example.invalid/Test.zip")!,
-            sha256: try sha(zipURL), size: 1, stripComponents: 2, minimumMacOS: "27.0"
+            sha256: try sha(zipURL), size: 1, stripComponents: 0, minimumMacOS: "27.0"
         )
         let mac27 = OperatingSystemVersion(majorVersion: 27, minorVersion: 3, patchVersion: 1)
         let installed = try await installer(serving: zipURL, os: mac27).install(s)
+        #expect(installed.appBundle?.lastPathComponent == "Test.app")
+        #expect(installed.loaderApp == installed.appBundle)
+        #expect(installed.wineBinary.resolvingSymlinksInPath().path == installed.root.appendingPathComponent("Test.app/Contents/MacOS/wine").resolvingSymlinksInPath().path)
+        #expect(installed.wineBinary.lastPathComponent == "wine")
+        #expect(installed.wineBinary.path.hasSuffix("/Test.app/Contents/bin/wine"))
         #expect(fm.isExecutableFile(atPath: installed.wineBinary.path))
-        let binAttrs = try fm.attributesOfItem(atPath: installed.root.appendingPathComponent("bin").path)
+        // runtime.json lives outside the signed .app bundle.
+        #expect(fm.fileExists(atPath: installed.root.appendingPathComponent("runtime.json").path))
+        #expect(!fm.fileExists(atPath: installed.root.appendingPathComponent("Test.app/Contents/runtime.json").path))
+        let binAttrs = try fm.attributesOfItem(atPath: installed.root.appendingPathComponent("Test.app/Contents/bin").path)
         #expect(binAttrs[.type] as? FileAttributeType == .typeSymbolicLink)
     }
 }

@@ -143,7 +143,8 @@ public struct RuntimeInstaller: Sendable {
             } else {
                 try Self.extract(archive, into: staging, stripComponents: source.stripComponents)
             }
-            let wine = staging.appendingPathComponent("bin/wine").path
+            let unpacked = WineRuntime(root: staging, manifest: source.manifest)
+            let wine = unpacked.wineBinary.path
             guard fm.isExecutableFile(atPath: wine) else { throw RuntimeInstallError.missingBinary("bin/wine") }
             let manifest = try JSONEncoder.pretty.encode(source.manifest)
             try manifest.write(to: staging.appendingPathComponent("runtime.json"))
@@ -222,6 +223,10 @@ public struct RuntimeInstaller: Sendable {
 
         // Replace empty staging dir atomically so symlinks, xattrs, and signatures are untouched.
         let items = try fm.contentsOfDirectory(at: current, includingPropertiesForKeys: nil)
+            .filter { url in
+                let name = url.lastPathComponent
+                return name != "__MACOSX" && !name.hasPrefix("._")
+            }
         for item in items {
             let target = directory.appendingPathComponent(item.lastPathComponent)
             try fm.moveItem(at: item, to: target)

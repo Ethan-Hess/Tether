@@ -59,18 +59,50 @@ public struct WineRuntime: Hashable, Sendable {
     }
 
     public var version: String { manifest.version }
-    public var wineBinary: URL { root.appendingPathComponent("bin/wine") }
-    public var wineserverBinary: URL { root.appendingPathComponent("bin/wineserver") }
-    public var libDirectory: URL { root.appendingPathComponent("lib", isDirectory: true) }
+
+    /// A top-level signed `.app` bundle kept intact under `root` (e.g. `MetalSharp-Wine.app`).
+    /// Keeping the bundle untouched preserves macOS code-signature validation for restricted
+    /// entitlements (`com.apple.developer.cross-architecture-support`), while `runtime.json`
+    /// lives outside the bundle at `root/runtime.json`.
+    public var appBundle: URL? {
+        guard let entries = try? FileManager.default.contentsOfDirectory(
+            at: root,
+            includingPropertiesForKeys: [.isDirectoryKey],
+            options: [.skipsHiddenFiles]
+        ) else { return nil }
+        return entries
+            .filter { $0.pathExtension == "app" }
+            .first {
+                FileManager.default.fileExists(atPath: $0.appendingPathComponent("Contents/Info.plist").path)
+            }
+    }
+
+    /// The directory holding `bin/` (or `MacOS/`), `lib/`, and `share/`.
+    public var contentRoot: URL {
+        appBundle?.appendingPathComponent("Contents", isDirectory: true) ?? root
+    }
+
+    /// The directory holding `wine` and `wineserver` (prefers `bin`, falls back to `MacOS`).
+    public var binDirectory: URL {
+        let bin = contentRoot.appendingPathComponent("bin", isDirectory: true)
+        if FileManager.default.fileExists(atPath: bin.path) { return bin }
+        return contentRoot.appendingPathComponent("MacOS", isDirectory: true)
+    }
+
+    public var wineBinary: URL { binDirectory.appendingPathComponent("wine") }
+    public var wineserverBinary: URL { binDirectory.appendingPathComponent("wineserver") }
+    public var libDirectory: URL { contentRoot.appendingPathComponent("lib", isDirectory: true) }
     /// The signed loader bundle that carries the cross-architecture entitlement. Never modify or re-sign it.
-    public var loaderApp: URL { root.appendingPathComponent("lib/wine/aarch64-unix/wine.app", isDirectory: true) }
+    public var loaderApp: URL {
+        appBundle ?? contentRoot.appendingPathComponent("lib/wine/aarch64-unix/wine.app", isDirectory: true)
+    }
     /// Apple's unmodified D3DMetal bundle shipped inside MetalSharp-Wine (GPTK 4.0 beta 4), if present.
     public var bundledD3DMetalDirectory: URL {
-        root.appendingPathComponent("share/metalsharp/runtime/d3dmetal-gptk4-beta4/external/D3DMetal.framework", isDirectory: true)
+        contentRoot.appendingPathComponent("share/metalsharp/runtime/d3dmetal-gptk4-beta4/external/D3DMetal.framework", isDirectory: true)
     }
     /// Apple's unmodified Metal Shader Converter library shipped inside MetalSharp-Wine, if present.
     public var metalShaderConverterLibrary: URL {
-        root.appendingPathComponent("lib/libmetalirconverter.dylib")
+        contentRoot.appendingPathComponent("lib/libmetalirconverter.dylib")
     }
 
     public func backendDirectory(for id: GraphicsBackendID) -> URL {
