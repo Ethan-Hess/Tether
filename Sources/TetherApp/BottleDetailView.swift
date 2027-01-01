@@ -27,7 +27,8 @@ struct BottleDetailView: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .padding([.horizontal, .top])
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
             .padding(.bottom, 8)
 
             switch tab {

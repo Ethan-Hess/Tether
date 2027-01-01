@@ -34,7 +34,8 @@ struct LogViewerView: View {
                 Button("Clear…", role: .destructive) { confirmingClear = true }
                     .disabled(sessions.isEmpty || running)
             }
-            .padding([.horizontal, .bottom])
+            .padding(.horizontal, 20)
+            .padding(.bottom, 12)
 
             if sessions.isEmpty {
                 ContentUnavailableView(

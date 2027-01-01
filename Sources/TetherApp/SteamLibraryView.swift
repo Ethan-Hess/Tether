@@ -17,7 +17,8 @@ struct SteamLibraryView: View {
                 Spacer()
                 Button { Task { await model.loadLibrary(bottle) } } label: { Label("Refresh", systemImage: "arrow.clockwise") }
             }
-            .padding([.horizontal, .bottom])
+            .padding(.horizontal, 20)
+            .padding(.bottom, 12)
 
             if let apps {
                 if apps.isEmpty {
@@ -32,7 +33,8 @@ struct SteamLibraryView: View {
                         LazyVGrid(columns: columns, spacing: 16) {
                             ForEach(apps) { app in GameCard(bottle: bottle, app: app, debugLogging: debugLogging) }
                         }
-                        .padding([.horizontal, .bottom])
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, 12)
                     }
                 }
             } else {

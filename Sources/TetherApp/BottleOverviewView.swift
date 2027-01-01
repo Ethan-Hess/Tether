@@ -40,18 +40,36 @@ struct BottleOverviewView: View {
                 Toggle("Performance HUD", isOn: binding(\.showPerformanceHUD))
             }
             Section("Compatibility") {
-                Picker("Profile", selection: binding(\.profileID)) {
-                    Text("Auto-detect").tag(String?.none)
-                    ForEach(model.profiles.profiles) { p in Text(p.name).tag(Optional(p.id)) }
+                VStack(alignment: .leading, spacing: 4) {
+                    Picker("Profile", selection: binding(\.profileID)) {
+                        Text("Auto-detect").tag(String?.none)
+                        ForEach(model.profiles.profiles) { p in Text(p.name).tag(Optional(p.id)) }
+                    }
+                    Text("Applies tested launch flags, DLL settings, and tweaks for a known app or game.")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
-                Picker("Windows version", selection: binding(\.windowsVersion)) {
-                    ForEach(WindowsVersion.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                VStack(alignment: .leading, spacing: 4) {
+                    Picker("Windows version", selection: binding(\.windowsVersion)) {
+                        ForEach(WindowsVersion.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    }
+                    Text("Which Windows version this bottle reports to apps. Use win10 unless an older game requires win7/win81.")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
-                Picker("Sync", selection: binding(\.sync)) {
-                    Text("Default (msync)").tag(SyncMode?.none)
-                    ForEach(SyncMode.allCases, id: \.self) { Text($0.rawValue).tag(Optional($0)) }
+                VStack(alignment: .leading, spacing: 4) {
+                    Picker("Sync", selection: binding(\.sync)) {
+                        Text("Default (msync)").tag(SyncMode?.none)
+                        ForEach(SyncMode.allCases, id: \.self) { mode in
+                            Text(syncLabel(mode)).tag(Optional(mode))
+                        }
+                    }
+                    Text("How Windows threads coordinate locks. Keep msync for best performance; try esync or none if a game hangs or crashes.")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
-                runtimePicker
+                VStack(alignment: .leading, spacing: 4) {
+                    runtimePicker
+                    Text("The Wine + translation engine used to run this bottle. Pin a version to stay on one that works; switch back and forth freely when stopped.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
             }
             if let notes = bottle.config.profileID.flatMap(model.profiles.profile(id:))?.notes {
                 Section("Profile notes") { Text(notes).foregroundStyle(.secondary) }
@@ -98,6 +116,14 @@ struct BottleOverviewView: View {
     }
 
     // MARK: - runtime
+
+    private func syncLabel(_ mode: SyncMode) -> String {
+        switch mode {
+        case .msync: return "msync · Fast (macOS Mach semaphores)"
+        case .esync: return "esync · Fallback (eventfd-style)"
+        case .none: return "none · Slowest (most compatible)"
+        }
+    }
 
     /// Latest, or a specific version (how a bottle stays on, or goes back to, a runtime that worked).
     @ViewBuilder private var runtimePicker: some View {

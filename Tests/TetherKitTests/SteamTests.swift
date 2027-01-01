@@ -270,7 +270,7 @@ import Testing
     @Test func builtinSteamProfileDisablesCEFGPUAndMatchesSteamExe() throws {
         let steam = try #require(ProfileLibrary.load(paths: home.paths).match(executable: "C:\\Program Files (x86)\\Steam\\Steam.exe"))
         #expect(steam.id == "steam")
-        #expect(steam.launchArguments == ["-cef-disable-gpu"])
+        #expect(steam.launchArguments == ["-cef-disable-gpu", "-cef-disable-sandbox"])
     }
 }
 

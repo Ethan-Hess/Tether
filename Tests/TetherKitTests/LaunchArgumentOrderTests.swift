@@ -85,7 +85,7 @@ import Testing
         let plan = try launcher.plan(LaunchRequest(
             bottle: try bottle(args: ["-silent"]), executable: SteamLibrary.defaultExecutableInBottle, arguments: [url]
         ))
-        #expect(plan.arguments == [SteamLibrary.defaultExecutableInBottle, "-cef-disable-gpu", "-silent", url])
+        #expect(plan.arguments == [SteamLibrary.defaultExecutableInBottle, "-cef-disable-gpu", "-cef-disable-sandbox", "-silent", url])
         #expect(plan.compatRules.text.contains("exe=steam:2357570;dxgi=dxmt"), "the game's backend rule is in place when Steam starts")
     }
 }
